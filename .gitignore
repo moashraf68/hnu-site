@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+dist/
+
+# Vercel
+.vercel/
+
+# Environment & Secret files
+.env
+.env*
+!.env.example
+*.pem
+*.key
+
+# Temporary / prep files
+hnu-central-prep/
+
+# Logs & OS
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,12 @@
+{
+  "name": "hnu-for-egypt",
+  "private": true,
+  "scripts": {
+    "bundle": "node build.js",
+    "start": "npx serve -s . -l 3000"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "bcryptjs": "^2.4.3"
+  }
+}
