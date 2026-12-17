@@ -2,7 +2,7 @@
  * أسرة طلاب من أجل مصر — جامعة حلوان الأهلية
  * Modular Bundle: Generated from src/
  * Total Modules: 10
- * Generated: 2026-12-17T15:19:14.738Z
+ * Generated: 2026-12-17T15:47:31.162Z
  * ========================================================================= */
 
 
@@ -50,7 +50,30 @@ function clearAuthSession() {
     ["cf_token", "cf_role", "cf_user_id", "cf_user_name", "cf_cur_user", "cf_users_v4", "cf_attendance", "cf_events_archive", "cf_active_qr", "cf_sugs"].forEach(k => localStorage.removeItem(k));
     sessionStorage.removeItem("cf_token");
   } catch {}
+  if (typeof window !== "undefined") window._cfMemStore = {};
   if (typeof isEditingProfile !== "undefined") isEditingProfile = false;
+  if (typeof editingGalleryItemId !== "undefined") editingGalleryItemId = "";
+}
+
+async function safeJsonResponse(res) {
+  const txt = await res.text();
+  if (!txt) return {};
+  try { return JSON.parse(txt); } catch { return { rawError: txt.slice(0, 180) }; }
+}
+
+async function isCloudUploadConfigured() {
+  if (typeof window !== "undefined" && typeof window._cfUploadConfigured === "boolean") {
+    return window._cfUploadConfigured;
+  }
+  try {
+    const res = await fetch("/api/upload", { method: "GET", cache: "no-store" });
+    const data = await safeJsonResponse(res);
+    const configured = Boolean(res.ok && data.configured);
+    if (typeof window !== "undefined") window._cfUploadConfigured = configured;
+    return configured;
+  } catch {
+    return false;
+  }
 }
 
 async function apiFetch(url, options = {}) {
@@ -73,12 +96,14 @@ async function apiFetch(url, options = {}) {
 
 async function uploadMediaIfConfigured(dataUri, folder = "hnu-avatars", resourceType = "image") {
   try {
+    const hasCdn = await isCloudUploadConfigured();
+    if (!hasCdn) return dataUri;
     const res = await apiFetch("/api/upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataUri, folder, resourceType })
     });
-    const data = await res.json();
+    const data = await safeJsonResponse(res);
     if (res.ok && data.success && data.url) return data.url;
   } catch {}
   return dataUri;
@@ -120,61 +145,76 @@ function getVideoBadge(url) {
   return 'فيديو';
 }
 
+function escAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function renderVideoPlayer(url, title = "", extraStyle = "") {
   if (!url) return '';
   url = url.trim();
+  const safeTitle = escAttr(title || 'فيديو الأسرة');
+  const safeUrl = escAttr(url);
 
   // 1. Direct video (file upload / base64 / mp4 / webm / mov / ogg)
   if (url.startsWith('data:video') || /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url)) {
-    return `<video src="${url}" controls playsinline preload="metadata" title="${title || 'فيديو الأسرة'}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;background:#000;${extraStyle}"></video>`;
+    return `<video src="${safeUrl}" controls playsinline preload="metadata" title="${safeTitle}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;background:#000;${extraStyle}"></video>`;
   }
 
-  // 2. YouTube
-  const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/i);
+  // 2. YouTube (watch, shorts, live, embed, youtu.be)
+  const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([\w-]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0" title="${title || 'فيديو يوتيوب'}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0" title="${safeTitle}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 3. Facebook Video / Reel
   if (/facebook\.com|fb\.watch/i.test(url)) {
     const fbEmbed = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=false`;
-    return `<iframe src="${fbEmbed}" title="${title || 'فيديو فيسبوك'}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="${fbEmbed}" title="${safeTitle}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 4. Instagram Reel / Post
   const igMatch = url.match(/instagram\.com\/(?:p|reel|tv)\/([^/?#&]+)/i);
   if (igMatch && igMatch[1]) {
-    return `<iframe src="https://www.instagram.com/reel/${igMatch[1]}/embed" title="${title || 'فيديو إنستغرام'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://www.instagram.com/reel/${encodeURIComponent(igMatch[1])}/embed" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 5. TikTok
   const ttMatch = url.match(/tiktok\.com\/(?:@[\w.-]+\/video\/|v\/)(\d+)/i);
   if (ttMatch && ttMatch[1]) {
-    return `<iframe src="https://www.tiktok.com/embed/v2/${ttMatch[1]}" title="${title || 'فيديو تيك توك'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://www.tiktok.com/embed/v2/${ttMatch[1]}" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 6. Vimeo
   const vimMatch = url.match(/vimeo\.com\/(\d+)/i);
   if (vimMatch && vimMatch[1]) {
-    return `<iframe src="https://player.vimeo.com/video/${vimMatch[1]}" title="${title || 'فيديو فيميو'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://player.vimeo.com/video/${vimMatch[1]}" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 7. Google Drive
   const gdriveMatch = url.match(/drive\.google\.com\/file\/d\/([^/?#&]+)/i);
   if (gdriveMatch && gdriveMatch[1]) {
-    return `<iframe src="https://drive.google.com/file/d/${gdriveMatch[1]}/preview" title="${title || 'فيديو درايف'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(gdriveMatch[1])}/preview" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
-  // 8. Generic iframe
-  return `<iframe src="${url}" title="${title || 'فيديو'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+  // 8. Generic safe URL iframe
+  if (!/^https?:\/\//i.test(url)) return '';
+  return `<iframe src="${safeUrl}" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
 }
 
 function getGalleryItems() {
+  if (typeof window !== "undefined" && Array.isArray(window._cfGalleryCache)) {
+    return window._cfGalleryCache;
+  }
   try {
     const v = localStorage.getItem("cf_gallery");
     if (v) {
       const parsed = JSON.parse(v);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {}
   return C.gallery.map((url, i) => ({
@@ -186,7 +226,19 @@ function getGalleryItems() {
 }
 
 function saveGalleryItems(items) {
-  try { localStorage.setItem("cf_gallery", JSON.stringify(items)); } catch {}
+  const list = Array.isArray(items) ? items : [];
+  if (typeof window !== "undefined") window._cfGalleryCache = list;
+  try {
+    localStorage.setItem("cf_gallery", JSON.stringify(list));
+  } catch {
+    try {
+      // Quota fallback: persist lightweight metadata + external URLs while full data stays in _cfGalleryCache
+      const compact = list.filter(x => !x.url || !String(x.url).startsWith("data:") || String(x.url).length < 120000);
+      localStorage.setItem("cf_gallery", JSON.stringify(compact));
+    } catch {
+      try { localStorage.removeItem("cf_gallery"); } catch {}
+    }
+  }
 }
 
 
@@ -228,18 +280,19 @@ function homeView() {
 
 <section id="gallery" class="sec alt"><div class="wrap"><h2 class="rv">${S("n_gal")}</h2><p class="subh rv">${S("gal_sub")}</p>
   <div class="gal">${getGalleryItems().map((g, i) => {
+    const rawUrl = g.url || g;
+    const safeTitle = escAttr(g.title || '');
     if (g.type === "VIDEO") {
       return `<div class="gi rv" style="position:relative;background:#000;overflow:hidden">
-        ${renderVideoPlayer(g.url, g.title)}
-        <span style="position:absolute;top:10px;left:10px;background:rgba(200,16,46,.9);color:#fff;padding:2px 10px;border-radius:8px;font-size:.75rem;font-weight:700;pointer-events:none;z-index:2">${getVideoBadge(g.url)}</span>
-        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;padding:14px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right;z-index:2">${g.title}</span>` : ''}
+        ${renderVideoPlayer(rawUrl, g.title)}
+        <span style="position:absolute;top:10px;left:10px;background:rgba(200,16,46,.9);color:#fff;padding:2px 10px;border-radius:8px;font-size:.75rem;font-weight:700;pointer-events:none;z-index:2">${getVideoBadge(rawUrl)}</span>
+        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;padding:14px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right;z-index:2">${safeTitle}</span>` : ''}
       </div>`;
     } else {
-      const imgUrl = g.url || g;
-      const title = g.title || `${S("gimg")} ${i + 1}`;
+      const title = escAttr(g.title || `${S("gimg")} ${i + 1}`);
       return `<button type="button" class="gi rv" data-g="${i}" aria-label="${title}" style="position:relative;overflow:hidden">
-        <img src="${imgUrl}" alt="${title}" width="400" height="300" loading="lazy" data-fb="" data-fbc="fbimg">
-        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;padding:12px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right">${g.title}</span>` : ''}
+        <img src="${escAttr(rawUrl)}" alt="${title}" width="400" height="300" loading="lazy" data-fb="" data-fbc="fbimg">
+        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;padding:12px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right">${safeTitle}</span>` : ''}
       </button>`;
     }
   }).join("")}</div>
@@ -295,10 +348,38 @@ const notFound = () => `<section class="sec pg"><div class="wrap narrow cta"><h1
  */
 
 /* ---------- Central Family Portal & Admin ---------- */
-let curAuthMode = "login", curAtab = "overview", studentSearchQuery = "", evalSearchQuery = "", selectedEvalStudentId = "", openedEventArchiveId = "", regPhotoBase64 = "", isEditingProfile = false, editPhotoBase64 = "";
+let curAuthMode = "login", curAtab = "overview", studentSearchQuery = "", evalSearchQuery = "", selectedEvalStudentId = "", openedEventArchiveId = "", regPhotoBase64 = "", isEditingProfile = false, editPhotoBase64 = "", editingGalleryItemId = "";
 let memberSortBy = "score_desc", memberFilterCom = "all", memberFilterCollege = "all", memberFilterTier = "all", memberViewMode = "table", biFilterCom = "all", studentSearchTimer = null, evalSearchTimer = null;
-const getStore = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
-const setStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const _memStore = () => {
+  if (typeof window !== "undefined") {
+    window._cfMemStore = window._cfMemStore || {};
+    return window._cfMemStore;
+  }
+  return {};
+};
+const getStore = (k, def) => {
+  const mem = _memStore();
+  if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; }
+};
+const setStore = (k, v) => {
+  _memStore()[k] = v;
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    if (k === "cf_users_v4" && Array.isArray(v)) {
+      try {
+        const slim = v.map(u => {
+          const p = u && u.photo;
+          return p && String(p).startsWith("data:") ? { ...u, photo: "/assets/images/logo-nobg.png?v=3" } : u;
+        });
+        localStorage.setItem(k, JSON.stringify(slim));
+        return;
+      } catch {}
+    }
+    try { localStorage.removeItem(k); } catch {}
+  }
+};
 
 const INIT_EVENTS_ARCHIVE = [];
 const DEFAULT_USERS = [];
@@ -358,6 +439,7 @@ function getComName(code) {
 }
 
 function getCollegeName(c) {
+  if (c === "ADMIN") return lang === "en" ? "Executive Administration" : "الإدارة العليا";
   if (lang === "en") {
     const enColleges = {
       "هندسة": "Faculty of Engineering",
@@ -434,7 +516,11 @@ function portalView() {
   const users = getUsers();
   const curUser = users.find(u => u.id === userId) || getStore("cf_cur_user", null);
 
-  if (token && (role === "ADMIN" || role === "SUPER_ADMIN") && curUser) return adminView(curUser, users);
+  if (token && (role === "ADMIN" || role === "SUPER_ADMIN")) {
+    if (curUser) return adminView(curUser, users);
+    if (typeof syncStudentsOnly === "function") setTimeout(() => syncStudentsOnly(true), 0);
+    return `<section class="portal-sec"><div class="wrap"><div class="portal-card" style="max-width:480px;text-align:center"><div class="spinner" style="width:28px;height:28px;margin-bottom:12px"></div><p>${isAr ? 'جاري استعادة بيانات لوحة التحكم...' : 'Restoring dashboard session...'}</p></div></div></section>`;
+  }
   if (token && role === "STUDENT" && curUser) return studentView(curUser);
 
   const isReg = curAuthMode === "register";
@@ -578,6 +664,61 @@ function registerFormHtml() {
   `;
 }
 
+function renderEditProfileCard(curUser, isAr) {
+  return `
+    <div class="admin-card" id="edit-profile-card" style="border:2px solid var(--g);background:var(--card);margin-bottom:24px">
+      <div class="admin-card-head">
+        <h3>${isAr ? 'تعديل بيانات الحساب الشخصي' : 'Edit Account Details'}</h3>
+        <button type="button" class="btn sm ghost" id="btn-close-edit-profile">${isAr ? 'إلغاء' : 'Cancel'}</button>
+      </div>
+      <form class="form" id="edit-profile-form">
+        <div class="form-row">
+          <label>${isAr ? 'رقم الهاتف / الواتساب' : 'Phone / WhatsApp'}
+            <input name="phone" type="tel" value="${escAttr(curUser.phone || '')}" required>
+          </label>
+          <label>${isAr ? 'البريد الإلكتروني' : 'Email'}
+            <input name="email" type="email" value="${escAttr(curUser.email || '')}">
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>${isAr ? 'كلمة المرور الجديدة (اتركها فارغة إذا لم ترغب بتغييرها)' : 'New Password (Optional)'}
+            <div class="pw-wrap">
+              <input name="newPw" type="password" minlength="6" placeholder="******">
+              <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+          </label>
+          <label>${isAr ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'}
+            <div class="pw-wrap">
+              <input name="newPwConfirm" type="password" minlength="6" placeholder="******">
+              <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+          </label>
+        </div>
+
+        <div class="photo-uploader">
+          <div class="photo-preview" id="edit-photo-preview-box">
+            <img src="${escAttr(editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=3')}" style="width:100%;height:100%;object-fit:cover" alt="">
+          </div>
+          <div>
+            <label style="cursor:pointer;font-weight:700;color:var(--c1);display:block;margin-bottom:4px">
+              ${isAr ? 'تغيير الصورة الشخصية' : 'Change Profile Photo'}
+            </label>
+            <input type="file" id="edit-photo-file-input" accept="image/*" style="font-size:.85rem;border:none;padding:0;min-height:unset">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <button class="btn big" type="submit" style="flex:1">
+            ${isAr ? 'حفظ التعديلات في الحساب' : 'Save Profile Changes'}
+          </button>
+        </div>
+        <p class="msg" id="edit-prof-msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  `;
+}
+
 
 /* >>> MODULE: 04_admin.js <<< */
 /**
@@ -674,9 +815,14 @@ function adminView(curUser, rawUsers) {
         </div>
       </div>
       <div class="admin-bar-actions">
+        <button type="button" class="btn sm ghost" id="btn-toggle-edit-profile" style="height:38px;padding:0 16px;font-size:.85rem;font-weight:700">
+          ${isAr ? 'تعديل الحساب' : 'Edit Account'}
+        </button>
         <button type="button" class="btn sm" id="logout-btn" style="height:38px;padding:0 18px;font-size:.85rem;background:#C8102E;color:#fff;border-color:transparent;font-weight:700">${isAr ? 'تسجيل الخروج' : 'Logout'}</button>
       </div>
     </div>
+
+    ${isEditingProfile ? renderEditProfileCard(curUser, isAr) : ''}
 
     <div class="admin-subnav">
       <button type="button" class="asub-btn ${curAtab === 'overview' ? 'active' : ''}" data-atab="overview">${isAr ? 'الإحصائيات العامة' : 'General Stats'}</button>
@@ -1448,19 +1594,24 @@ function adminView(curUser, rawUsers) {
       </div>
     ` : ''}
 
-    ${curAtab === 'gallery' && isSuperAdmin ? `
+    ${curAtab === 'gallery' && isSuperAdmin ? (() => {
+      const galFlash = (typeof window !== "undefined" && window._cfGalleryFlash) ? window._cfGalleryFlash : "";
+      if (typeof window !== "undefined") window._cfGalleryFlash = "";
+      return `
       <div class="admin-card">
         <div class="admin-card-head" style="gap:12px;flex-wrap:wrap">
           <div>
             <h3>${isAr ? 'إدارة ميديا ومعرض الأسرة (خاص بالمشرف العام)' : 'Media & Gallery Management (Super Admin)'}</h3>
             <p style="color:var(--c2);font-size:.85rem;margin:2px 0 0">
-              ${isAr ? 'أضف صور وفيديوهات جديدة لتظهر في معرض الموقع وبوابة الأعضاء، أو احذف ما تريده من المعرض.' : 'Add new photos and videos to the live gallery or delete existing ones.'}
+              ${isAr ? 'أضف صور وفيديوهات جديدة لتظهر في معرض الموقع وبوابة الأعضاء فوراً، أو عدّل العناوين واحذف ما تريده.' : 'Add new photos/videos, edit captions, or remove items from the live cloud gallery.'}
             </p>
           </div>
-          <button type="button" class="btn sm ghost" id="btn-sync-gallery-now" style="font-size:.82rem;padding:6px 14px;border-color:var(--g);color:var(--g)">
+          <button type="button" class="btn sm ghost" id="btn-sync-gallery-now" style="font-size:.82rem;padding:6px 14px;border-color:var(--g);color:var(--c1)">
             ${isAr ? 'تحديث المعرض' : 'Refresh Gallery'}
           </button>
         </div>
+
+        ${galFlash ? `<div style="margin:12px 0 0;padding:10px 16px;border-radius:12px;background:var(--ok-bg);color:var(--ok-fg);border:1px solid var(--ok-bdr);font-weight:700;font-size:.88rem">${escAttr(galFlash)}</div>` : ''}
 
         <form id="admin-add-gallery-form" class="form" style="margin-top:20px;background:var(--bei);padding:18px;border-radius:14px;border:1px solid rgba(242,168,29,.2)">
           <h4 style="margin:0 0 12px;color:var(--c1)">${isAr ? 'إضافة وسائط جديدة للمعرض' : 'Add New Media to Gallery'}</h4>
@@ -1502,7 +1653,7 @@ function adminView(curUser, rawUsers) {
             <div id="video-file-subwrap">
               <label style="display:block;font-size:.85rem;font-weight:700;margin-bottom:6px">${isAr ? 'اختر ملف فيديو من جهازك (MP4 / WebM / إلخ)' : 'Choose Video File'}</label>
               <input type="file" id="gallery-video-file-input" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*" class="form-input" style="width:100%;padding:8px;border-radius:8px;border:1px dashed var(--g)">
-              <p style="font-size:.78rem;color:var(--c2);margin:4px 0 0">${isAr ? 'الحد الأقصى للرفع المباشر للكليبات هو 4.2 ميجابايت. للفيديوهات الأكبر حجماً، يُفضّل وضع رابط الفيديو وسيعمل فوراً بدون حد للحجم.' : 'Direct upload limit is 4.2MB. For larger videos, use the video link option.'}</p>
+              <p style="font-size:.78rem;color:var(--c2);margin:4px 0 0">${isAr ? 'الحد الأقصى للرفع المباشر للكليبات هو 3 ميجابايت بدون تخزين سحابي إضافي. للفيديوهات الأكبر حجماً، يُفضّل وضع رابط الفيديو وسيعمل فوراً بدون حد للحجم.' : 'Direct upload limit is 3MB. For larger videos, use the video link option.'}</p>
               <div id="gallery-video-preview-container" style="display:none;margin-top:10px;text-align:center">
                 <video id="gallery-video-preview-el" controls style="max-height:180px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.15);border:2px solid var(--g)"></video>
               </div>
@@ -1530,34 +1681,55 @@ function adminView(curUser, rawUsers) {
           </div>
         ` : `
           <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:16px">
-            ${galleryItems.map(item => `
+            ${galleryItems.map(item => {
+              const itemId = String(item.id || '');
+              const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId);
+              const safeUrl = escAttr(item.url || '');
+              const safeTitle = escAttr(item.title || '');
+              const safeItemAttr = !isUuid && !String(item.url || '').startsWith('data:') ? ` data-item-url="${safeUrl}"` : '';
+              return `
               <div style="background:var(--card);border:1px solid var(--bdr);border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.06);display:flex;flex-direction:column">
                 <div style="position:relative;aspect-ratio:16/10;background:#000;overflow:hidden">
                   ${item.type === 'VIDEO' ? `
                     ${renderVideoPlayer(item.url, item.title)}
                     <span style="position:absolute;top:8px;left:8px;background:rgba(200,16,46,.9);color:#fff;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700;z-index:2">${getVideoBadge(item.url)}</span>
                   ` : `
-                    <img src="${item.url}" alt="${item.title || 'Gallery Image'}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
+                    <img src="${safeUrl}" alt="${safeTitle || 'Gallery Image'}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                     <span style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${isAr ? 'صورة' : 'Photo'}</span>
                   `}
                 </div>
                 <div style="padding:12px;flex:1;display:flex;flex-direction:column;justify-content:space-between">
-                  <div>
-                    <h5 style="margin:0 0 6px;font-size:.9rem;line-height:1.4">${item.title || (isAr ? 'بدون عنوان' : 'Untitled')}</h5>
-                    <div style="font-size:.75rem;color:var(--c2)">${item.createdAt || ''}</div>
-                  </div>
-                  <div style="margin-top:12px;display:flex;justify-content:flex-end">
-                    <button type="button" class="btn sm ghost" data-delete-gallery-item="${item.id || item.url}" data-item-url="${item.url}" style="padding:4px 10px;font-size:.78rem;color:var(--red);border-color:var(--red)" title="${isAr ? 'حذف هذا العنصر من المعرض وقاعدة البيانات' : 'Delete item permanently'}">
-                      ${isAr ? 'حذف من المعرض' : 'Delete'}
-                    </button>
-                  </div>
+                  ${editingGalleryItemId === itemId && isUuid ? `
+                    <form id="edit-gallery-item-form" data-edit-id="${itemId}" style="display:flex;flex-direction:column;gap:8px">
+                      <input type="text" name="title" class="form-input" value="${safeTitle}" placeholder="${isAr ? 'عنوان أو وصف العنصر...' : 'Caption...'}" style="width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid var(--g);background:var(--surface);color:var(--tx);font-size:.86rem">
+                      <div style="display:flex;gap:6px;justify-content:flex-end">
+                        <button type="button" class="btn sm ghost" data-cancel-edit-gallery style="padding:4px 10px;font-size:.76rem">${isAr ? 'إلغاء' : 'Cancel'}</button>
+                        <button type="submit" class="btn sm" style="padding:4px 12px;font-size:.76rem">${isAr ? 'حفظ التعديل' : 'Save'}</button>
+                      </div>
+                    </form>
+                  ` : `
+                    <div>
+                      <h5 style="margin:0 0 6px;font-size:.9rem;line-height:1.4;color:var(--c1)">${safeTitle || (isAr ? 'بدون عنوان' : 'Untitled')}</h5>
+                      <div style="font-size:.75rem;color:var(--c2)">${escAttr(item.createdAt || '')}</div>
+                    </div>
+                    <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+                      ${isUuid ? `
+                        <button type="button" class="btn sm ghost" data-edit-gallery-item="${itemId}" style="padding:4px 10px;font-size:.78rem;border-color:var(--g)">
+                          ${isAr ? 'تعديل' : 'Edit'}
+                        </button>
+                      ` : ''}
+                      <button type="button" class="btn sm ghost" data-delete-gallery-item="${escAttr(itemId || item.url)}"${safeItemAttr} style="padding:4px 10px;font-size:.78rem;color:var(--low-fg);border-color:var(--low-fg)" title="${isAr ? 'حذف هذا العنصر من المعرض وقاعدة البيانات' : 'Delete item permanently'}">
+                        ${isAr ? 'حذف من المعرض' : 'Delete'}
+                      </button>
+                    </div>
+                  `}
                 </div>
               </div>
-            `).join('')}
+            `;}).join('')}
           </div>
         `}
       </div>
-    ` : ''}
+    `; })() : ''}
   </div>`;
 }
 
@@ -1601,58 +1773,7 @@ function studentView(curUser) {
     </div>
 
     <!-- Edit Profile Inline Card (if toggled) -->
-    ${isEditingProfile ? `
-      <div class="admin-card" id="edit-profile-card" style="border:2px solid var(--g);background:var(--card);margin-bottom:24px">
-        <div class="admin-card-head">
-          <h3>${isAr ? 'تعديل بيانات الحساب الشخصي' : 'Edit Account Details'}</h3>
-          <button type="button" class="btn sm ghost" id="btn-close-edit-profile">${isAr ? 'إلغاء' : 'Cancel'}</button>
-        </div>
-        <form class="form" id="edit-profile-form">
-          <div class="form-row">
-            <label>${isAr ? 'رقم الهاتف / الواتساب' : 'Phone / WhatsApp'}
-              <input name="phone" type="tel" value="${curUser.phone || ''}" required>
-            </label>
-            <label>${isAr ? 'البريد الإلكتروني' : 'Email'}
-              <input name="email" type="email" value="${curUser.email || ''}">
-            </label>
-          </div>
-
-          <div class="form-row">
-            <label>${isAr ? 'كلمة المرور الجديدة (اتركها فارغة إذا لم ترغب بتغييرها)' : 'New Password (Optional)'}
-              <div class="pw-wrap">
-                <input name="newPw" type="password" minlength="6" placeholder="******">
-                <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-              </div>
-            </label>
-            <label>${isAr ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'}
-              <div class="pw-wrap">
-                <input name="newPwConfirm" type="password" minlength="6" placeholder="******">
-                <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-              </div>
-            </label>
-          </div>
-
-          <div class="photo-uploader">
-            <div class="photo-preview" id="edit-photo-preview-box">
-              <img src="${editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="">
-            </div>
-            <div>
-              <label style="cursor:pointer;font-weight:700;color:var(--c1);display:block;margin-bottom:4px">
-                ${isAr ? 'تغيير الصورة الشخصية' : 'Change Profile Photo'}
-              </label>
-              <input type="file" id="edit-photo-file-input" accept="image/*" style="font-size:.85rem;border:none;padding:0;min-height:unset">
-            </div>
-          </div>
-
-          <div style="display:flex;gap:10px;margin-top:14px">
-            <button class="btn big" type="submit" style="flex:1">
-              ${isAr ? 'حفظ التعديلات في الحساب' : 'Save Profile Changes'}
-            </button>
-          </div>
-          <p class="msg" id="edit-prof-msg" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    ` : ''}
+    ${isEditingProfile ? renderEditProfileCard(curUser, isAr) : ''}
 
     <!-- 1. Attendance QR Code Section (ONLY APPEARS WHEN ADMIN STARTS SESSION!) -->
     ${activeQr.active ? `
@@ -1858,7 +1979,9 @@ function go(url) {
   transition(() => render());
   const dest = u.pathname.replace(/\/+$/, "");
   if ((dest === "/portal" || dest === "/admin") && getAuthToken()) {
-    syncWithCloud();
+    syncWithCloud(true);
+  } else if (dest === "/") {
+    if (typeof syncGalleryWithCloud === "function") syncGalleryWithCloud(true);
   }
 }
 
@@ -1871,7 +1994,13 @@ document.addEventListener("click", e => {
     return;
   }
   const g = e.target.closest("[data-g]");
-  if (g) openLb(+g.dataset.g, g);
+  if (g) {
+    if (g.classList.contains("dash-gal-thumb")) {
+      openMemberPhoto(g.currentSrc || g.src, g.alt || "");
+    } else {
+      openLb(+g.dataset.g, g);
+    }
+  }
 });
 addEventListener("popstate", () => transition(() => render()));
 
@@ -2662,10 +2791,23 @@ app.addEventListener("click", async e => {
     return;
   }
 
+  const editGalleryItemBtn = e.target.closest("[data-edit-gallery-item]");
+  if (editGalleryItemBtn) {
+    editingGalleryItemId = editGalleryItemBtn.dataset.editGalleryItem || "";
+    render("keep");
+    return;
+  }
+
+  if (e.target.closest("[data-cancel-edit-gallery]")) {
+    editingGalleryItemId = "";
+    render("keep");
+    return;
+  }
+
   const delGalleryItem = e.target.closest("[data-delete-gallery-item]");
   if (delGalleryItem) {
     const id = delGalleryItem.dataset.deleteGalleryItem;
-    const itemUrl = delGalleryItem.dataset.itemUrl;
+    const itemUrl = delGalleryItem.dataset.itemUrl || "";
     const isAr = lang === "ar";
     const curUserId = localStorage.getItem("cf_user_id");
     const curUser = getStore("cf_cur_user", null) || getUsers().find(u => u.id === curUserId);
@@ -2679,22 +2821,29 @@ app.addEventListener("click", async e => {
     delGalleryItem.disabled = true;
     delGalleryItem.textContent = isAr ? 'جاري الحذف...' : 'Deleting...';
     try {
-      const res = await apiFetch('/api/gallery', {
+      const payload = itemUrl && !itemUrl.startsWith('data:') ? { id, url: itemUrl } : { id };
+      const res = await apiFetch(`/api/gallery?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, url: itemUrl })
+        body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (data.success) {
-        let gal = getGalleryItems().filter(x => x.id !== id && x.url !== itemUrl && x.url !== id);
-        saveGalleryItems(gal);
+      const data = await safeJsonResponse(res);
+      if (res.ok && data.success) {
+        if (Array.isArray(data.items)) {
+          saveGalleryItems(data.items);
+        } else {
+          const gal = getGalleryItems().filter(x => x.id !== id && (!itemUrl || x.url !== itemUrl) && x.url !== id);
+          saveGalleryItems(gal);
+        }
+        if (editingGalleryItemId === id) editingGalleryItemId = "";
+        if (typeof window !== "undefined") window._cfGalleryFlash = isAr ? "تم حذف العنصر وتحديث المعرض السحابي فوراً." : "Item deleted from cloud gallery.";
         render("keep");
       } else {
         alert(data.error || (isAr ? "فشل حذف العنصر." : "Failed to delete item."));
         delGalleryItem.disabled = false;
         delGalleryItem.textContent = isAr ? 'حذف من المعرض' : 'Delete';
       }
-    } catch (e) {
+    } catch (err) {
       alert(isAr ? "حدث خطأ في الاتصال بالخادم." : "Connection failed.");
       delGalleryItem.disabled = false;
       delGalleryItem.textContent = isAr ? 'حذف من المعرض' : 'Delete';
@@ -2712,7 +2861,8 @@ app.addEventListener("click", async e => {
     btn.textContent = isAr ? 'تم التحديث' : 'Synced';
     render("keep");
     setTimeout(() => {
-      if (btn) btn.textContent = isAr ? 'تحديث المعرض' : 'Refresh Gallery';
+      const freshBtn = $("#btn-sync-gallery-now");
+      if (freshBtn) freshBtn.textContent = isAr ? 'تحديث المعرض' : 'Refresh Gallery';
     }, 2000);
     return;
   }
@@ -2741,6 +2891,7 @@ app.addEventListener("click", async e => {
 
     if (s) {
       const newRole = s.role === 'ADMIN' ? 'STUDENT' : 'ADMIN';
+      const origLabel = toggleAdmin.textContent;
       toggleAdmin.disabled = true;
       toggleAdmin.textContent = isAr ? 'جاري التحديث...' : 'Updating...';
 
@@ -2750,18 +2901,20 @@ app.addEventListener("click", async e => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: s.id, role: newRole })
         });
-        const data = await res.json();
-        if (data.success) {
+        const data = await safeJsonResponse(res);
+        if (res.ok && data.success) {
           s.role = newRole;
           saveUsers(users);
           render("keep");
         } else {
           alert(data.error || (isAr ? 'فشل تحديث الصلاحية في قاعدة البيانات.' : 'Failed to update role in cloud.'));
           toggleAdmin.disabled = false;
+          toggleAdmin.textContent = origLabel;
         }
       } catch (err) {
         alert(isAr ? 'تعذر الاتصال بالخادم.' : 'Connection failed.');
         toggleAdmin.disabled = false;
+        toggleAdmin.textContent = origLabel;
       }
     }
     return;
@@ -2940,7 +3093,7 @@ app.addEventListener("click", async e => {
   }
 });
 
-function compressAndResizeImage(file, maxDim, callback, quality = 0.80) {
+function compressAndResizeImage(file, maxDim, callback, quality = 0.80, maxChars = 0) {
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
@@ -2958,12 +3111,18 @@ function compressAndResizeImage(file, maxDim, callback, quality = 0.80) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, w, h);
-      callback(canvas.toDataURL("image/jpeg", quality));
+      let q = quality;
+      let out = canvas.toDataURL("image/jpeg", q);
+      while (maxChars > 0 && out.length > maxChars && q > 0.45) {
+        q = Math.max(0.45, q - 0.12);
+        out = canvas.toDataURL("image/jpeg", q);
+      }
+      callback(out);
     };
-    img.onerror = function() { callback("/assets/images/logo-nobg.png?v=3"); };
+    img.onerror = function() { callback(null); };
     img.src = e.target.result;
   };
-  reader.onerror = function() { callback("/assets/images/logo-nobg.png?v=3"); };
+  reader.onerror = function() { callback(null); };
   reader.readAsDataURL(file);
 }
 
@@ -2972,6 +3131,7 @@ app.addEventListener("change", e => {
     const file = e.target.files && e.target.files[0];
     if (file) {
       compressAndResizeImage(file, 280, base64 => {
+        if (!base64) return;
         regPhotoBase64 = base64;
         const box = $("#photo-preview-box");
         if (box) box.innerHTML = `<img src="${regPhotoBase64}" alt="Preview" style="width:100%;height:100%;object-fit:cover">`;
@@ -2983,6 +3143,7 @@ app.addEventListener("change", e => {
     const file = e.target.files && e.target.files[0];
     if (file) {
       compressAndResizeImage(file, 280, base64 => {
+        if (!base64) return;
         editPhotoBase64 = base64;
         const box = $("#edit-photo-preview-box");
         if (box) box.innerHTML = `<img src="${editPhotoBase64}" alt="Preview" style="width:100%;height:100%;object-fit:cover">`;
@@ -3032,14 +3193,14 @@ app.addEventListener("change", e => {
     const prevVid = $("#gallery-video-preview-el");
     const msgEl = $("#gallery-form-msg");
     if (file) {
-      const maxBytes = 4.2 * 1024 * 1024;
+      const maxBytes = 3.0 * 1024 * 1024;
       if (file.size > maxBytes) {
         const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
         if (msgEl) {
           msgEl.innerHTML = lang === "ar"
-            ? `حجم ملف الفيديو (${sizeMB} ميجا) يتجاوز الحد المسموح للرفع المباشر (4.2 ميجا).<br>يُرجى اختيار <b>(رابط من أي منصة)</b> ووضع رابط الفيديو من فيسبوك أو يوتيوب أو تيك توك وسيعمل بأعلى جودة وبدون أي حد للحجم!`
-            : `Video size (${sizeMB}MB) exceeds 4.2MB limit. Please use the video link option.`;
-          msgEl.style.color = 'var(--red)';
+            ? `حجم ملف الفيديو (${sizeMB} ميجا) يتجاوز الحد المسموح للرفع المباشر (3 ميجا).<br>يُرجى اختيار <b>(رابط من أي منصة)</b> ووضع رابط الفيديو من فيسبوك أو يوتيوب أو تيك توك وسيعمل بأعلى جودة وبدون أي حد للحجم!`
+            : `Video size (${sizeMB}MB) exceeds the 3MB direct limit. Please use the video link option.`;
+          msgEl.style.color = 'var(--low-fg)';
         }
         e.target.value = '';
         if (prevCont) prevCont.style.display = "none";
@@ -3498,7 +3659,7 @@ app.addEventListener("submit", async e => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patchBody)
       });
-      const data = await res.json();
+      const data = await safeJsonResponse(res);
       if (!res.ok || !data.success) {
         msg.className = "msg bad";
         msg.textContent = data.error || (isAr ? "فشل تحديث البيانات على السيرفر." : "Failed to update profile.");
@@ -3511,10 +3672,12 @@ app.addEventListener("submit", async e => {
       user.email = patchBody.email;
       if (uploadedPhotoUrl) user.photo = uploadedPhotoUrl;
 
-      const idx = users.findIndex(u => u.id === user.id);
-      if (idx >= 0) users[idx] = { ...users[idx], ...user };
-      else users.unshift(user);
-      saveUsers(users);
+      if (user.role !== 'SUPER_ADMIN') {
+        const idx = users.findIndex(u => u.id === user.id);
+        if (idx >= 0) users[idx] = { ...users[idx], ...user };
+        else users.unshift(user);
+        saveUsers(users);
+      }
       setStore("cf_cur_user", user);
 
       msg.className = "msg";
@@ -3528,6 +3691,45 @@ app.addEventListener("submit", async e => {
       msg.className = "msg bad";
       msg.textContent = isAr ? "حدث خطأ أثناء الاتصال بالسيرفر." : "Connection failed.";
       if (submitBtn) submitBtn.disabled = false;
+    }
+    return;
+  }
+
+  // 5b. Edit Cloud Gallery Item Title Form
+  const editGalForm = e.target.closest("#edit-gallery-item-form");
+  if (editGalForm) {
+    e.preventDefault();
+    const isAr = lang === "ar";
+    const id = editGalForm.dataset.editId;
+    const titleInput = editGalForm.querySelector('input[name="title"]');
+    const newTitle = titleInput ? titleInput.value.trim() : "";
+    const saveBtn = editGalForm.querySelector('button[type="submit"]');
+    if (!id) return;
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = isAr ? 'جاري الحفظ...' : 'Saving...'; }
+    try {
+      const res = await apiFetch('/api/gallery', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, title: newTitle })
+      });
+      const data = await safeJsonResponse(res);
+      if (res.ok && data.success) {
+        if (Array.isArray(data.items)) {
+          saveGalleryItems(data.items);
+        } else {
+          const updated = getGalleryItems().map(x => x.id === id ? { ...x, title: newTitle } : x);
+          saveGalleryItems(updated);
+        }
+        editingGalleryItemId = "";
+        if (typeof window !== "undefined") window._cfGalleryFlash = isAr ? "تم تعديل العنصر وحفظه في المعرض السحابي بنجاح!" : "Gallery item updated in cloud!";
+        render("keep");
+      } else {
+        alert(data.error || (isAr ? "فشل تعديل العنصر." : "Failed to update item."));
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = isAr ? 'حفظ التعديل' : 'Save'; }
+      }
+    } catch {
+      alert(isAr ? "تعذر الاتصال بالخادم." : "Server error.");
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = isAr ? 'حفظ التعديل' : 'Save'; }
     }
     return;
   }
@@ -3547,26 +3749,59 @@ app.addEventListener("submit", async e => {
     if (!curUser || (!curUser.isSuperAdmin && curUser.role !== 'SUPER_ADMIN')) {
       if (msgEl) {
         msgEl.textContent = isAr ? 'غير مصرح: هذه الميزة للمشرف العام فقط.' : 'Unauthorized: Super Admin only.';
-        msgEl.style.color = 'var(--red)';
+        msgEl.style.color = 'var(--low-fg)';
       }
       return;
     }
+
+    const applyGalleryMutation = (data, fallbackUrl, fallbackType) => {
+      if (Array.isArray(data.items)) {
+        saveGalleryItems(data.items);
+      } else {
+        const currentGal = getGalleryItems();
+        const newItem = data.item ? {
+          id: data.item.id,
+          url: data.item.url,
+          type: data.item.type || fallbackType,
+          title: data.item.title || title,
+          createdAt: data.item.created_at ? new Date(data.item.created_at).toISOString().slice(0, 10) : ''
+        } : {
+          id: 'gal-' + Date.now(),
+          url: fallbackUrl,
+          type: fallbackType,
+          title,
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        saveGalleryItems([newItem, ...currentGal.filter(x => x.id !== newItem.id)]);
+      }
+      if (typeof window !== "undefined") window._cfGalleryFlash = isAr ? "تمت إضافة العنصر ونشره في المعرض السحابي فوراً!" : "Media item added to live cloud gallery!";
+      render('keep');
+    };
+
+    const failGallerySubmit = (errMsg) => {
+      if (msgEl) {
+        msgEl.textContent = errMsg;
+        msgEl.style.color = 'var(--low-fg)';
+      }
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isAr ? 'إضافة إلى المعرض السحابي' : 'Add to Cloud Gallery'; }
+    };
 
     if (mediaType === "IMAGE") {
       const fileInput = $("#gallery-file-input");
       const file = fileInput && fileInput.files && fileInput.files[0];
       if (!file) {
-        if (msgEl) {
-          msgEl.textContent = isAr ? 'برجاء اختيار ملف صورة أولاً.' : 'Please select an image file first.';
-          msgEl.style.color = 'var(--red)';
-        }
+        failGallerySubmit(isAr ? 'برجاء اختيار ملف صورة أولاً.' : 'Please select an image file first.');
         return;
       }
 
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = isAr ? 'جاري الضغط والرفع للسحابة...' : 'Uploading...'; }
       if (msgEl) msgEl.textContent = '';
 
-      compressAndResizeImage(file, 1000, async (base64) => {
+      compressAndResizeImage(file, 960, async (base64) => {
+        if (!base64) {
+          failGallerySubmit(isAr ? 'تعذر قراءة أو معالجة الصورة المختارة (جرب صيغة JPG/PNG).' : 'Could not decode selected image.');
+          return;
+        }
         try {
           const finalUrl = await uploadMediaIfConfigured(base64, "hnu-gallery", "image");
           const res = await apiFetch('/api/gallery', {
@@ -3578,39 +3813,19 @@ app.addEventListener("submit", async e => {
               title
             })
           });
-          const data = await res.json();
+          const data = await safeJsonResponse(res);
           if (res.ok && data.success) {
-            const currentGal = getGalleryItems();
-            const newItem = data.item ? {
-              id: data.item.id,
-              url: data.item.url,
-              type: data.item.type || 'IMAGE',
-              title: data.item.title || title,
-              createdAt: data.item.created_at ? new Date(data.item.created_at).toISOString().slice(0, 10) : ''
-            } : {
-              id: 'gal-' + Date.now(),
-              url: finalUrl,
-              type: 'IMAGE',
-              title,
-              createdAt: new Date().toISOString().slice(0, 10)
-            };
-            saveGalleryItems([newItem, ...currentGal.filter(x => x.id !== newItem.id)]);
-            render('keep');
+            applyGalleryMutation(data, finalUrl, 'IMAGE');
           } else {
-            if (msgEl) {
-              msgEl.textContent = data.error || (isAr ? 'حدث خطأ أثناء الرفع.' : 'Upload failed.');
-              msgEl.style.color = 'var(--red)';
-            }
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isAr ? 'إضافة إلى المعرض السحابي' : 'Add to Cloud Gallery'; }
+            const tooBig = res.status === 413;
+            failGallerySubmit(tooBig
+              ? (isAr ? 'حجم الصورة بعد المعالجة كبير جداً على السيرفر، جرب صورة أصغر.' : 'Image payload too large.')
+              : (data.error || (isAr ? 'حدث خطأ أثناء الرفع.' : 'Upload failed.')));
           }
         } catch (err) {
-          if (msgEl) {
-            msgEl.textContent = isAr ? 'تعذر الاتصال بالخادم.' : 'Server error.';
-            msgEl.style.color = 'var(--red)';
-          }
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isAr ? 'إضافة إلى المعرض السحابي' : 'Add to Cloud Gallery'; }
+          failGallerySubmit(isAr ? 'تعذر الاتصال بالخادم.' : 'Server error.');
         }
-      }, 0.78);
+      }, 0.76, 360000);
     } else {
       const isFileMode = $("#vmode-file") ? $("#vmode-file").checked : true;
 
@@ -3628,37 +3843,17 @@ app.addEventListener("submit", async e => {
               title
             })
           });
-          const data = await res.json();
+          const data = await safeJsonResponse(res);
           if (res.ok && data.success) {
-            const currentGal = getGalleryItems();
-            const newItem = data.item ? {
-              id: data.item.id,
-              url: data.item.url,
-              type: data.item.type || 'VIDEO',
-              title: data.item.title || title,
-              createdAt: data.item.created_at ? new Date(data.item.created_at).toISOString().slice(0, 10) : ''
-            } : {
-              id: 'gal-' + Date.now(),
-              url: uploadedUrl,
-              type: 'VIDEO',
-              title,
-              createdAt: new Date().toISOString().slice(0, 10)
-            };
-            saveGalleryItems([newItem, ...currentGal.filter(x => x.id !== newItem.id)]);
-            render('keep');
+            applyGalleryMutation(data, uploadedUrl, 'VIDEO');
           } else {
-            if (msgEl) {
-              msgEl.textContent = data.error || (isAr ? 'حدث خطأ أثناء الحفظ.' : 'Save failed.');
-              msgEl.style.color = 'var(--red)';
-            }
-            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isAr ? 'إضافة إلى المعرض السحابي' : 'Add to Cloud Gallery'; }
+            const tooBig = res.status === 413;
+            failGallerySubmit(tooBig
+              ? (isAr ? 'حجم الفيديو يتجاوز حد السيرفر (3 ميجا). يُفضّل وضع رابط الفيديو من يوتيوب أو فيسبوك أو تيك توك.' : 'Video payload exceeds 4.5MB server limit. Please use a video link.')
+              : (data.error || (isAr ? 'حدث خطأ أثناء الحفظ.' : 'Save failed.')));
           }
         } catch (err) {
-          if (msgEl) {
-            msgEl.textContent = isAr ? 'تعذر الاتصال بالخادم.' : 'Server error.';
-            msgEl.style.color = 'var(--red)';
-          }
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isAr ? 'إضافة إلى المعرض السحابي' : 'Add to Cloud Gallery'; }
+          failGallerySubmit(isAr ? 'تعذر الاتصال بالخادم.' : 'Server error.');
         }
       };
 
@@ -3666,21 +3861,17 @@ app.addEventListener("submit", async e => {
         const vidFileInput = $("#gallery-video-file-input");
         const file = vidFileInput && vidFileInput.files && vidFileInput.files[0];
         if (!file) {
-          if (msgEl) {
-            msgEl.textContent = isAr ? 'برجاء اختيار ملف فيديو من جهازك أولاً.' : 'Please select a video file first.';
-            msgEl.style.color = 'var(--red)';
-          }
+          failGallerySubmit(isAr ? 'برجاء اختيار ملف فيديو من جهازك أولاً.' : 'Please select a video file first.');
           return;
         }
 
-        if (file.size > 4.2 * 1024 * 1024) {
+        const hasCdn = await isCloudUploadConfigured();
+        const maxVideoBytes = (hasCdn ? 8 : 3.0) * 1024 * 1024;
+        if (file.size > maxVideoBytes) {
           const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
-          if (msgEl) {
-            msgEl.innerHTML = isAr 
-              ? `حجم ملف الفيديو (${sizeMB} ميجا) يتجاوز الحد المسموح للرفع المباشر (4.2 ميجا). يُرجى اختيار (رابط من أي منصة) لوضع رابطه من فيسبوك أو يوتيوب أو تيك توك بدون أي حد للحجم.`
-              : `Video size (${sizeMB}MB) exceeds 4.2MB limit.`;
-            msgEl.style.color = 'var(--red)';
-          }
+          failGallerySubmit(isAr
+            ? `حجم ملف الفيديو (${sizeMB} ميجا) يتجاوز الحد المسموح للرفع المباشر (${hasCdn ? '8' : '3'} ميجا). يُرجى اختيار (رابط من أي منصة) لوضع رابطه من فيسبوك أو يوتيوب أو تيك توك بدون أي حد للحجم.`
+            : `Video size (${sizeMB}MB) exceeds limit. Use video link option.`);
           return;
         }
 
@@ -3692,21 +3883,14 @@ app.addEventListener("submit", async e => {
           await saveVideoToCloud(rev.target.result);
         };
         reader.onerror = () => {
-          if (msgEl) {
-            msgEl.textContent = isAr ? 'تعذر قراءة ملف الفيديو.' : 'Failed to read video file.';
-            msgEl.style.color = 'var(--red)';
-          }
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isAr ? 'إضافة إلى المعرض السحابي' : 'Add to Cloud Gallery'; }
+          failGallerySubmit(isAr ? 'تعذر قراءة ملف الفيديو.' : 'Failed to read video file.');
         };
         reader.readAsDataURL(file);
       } else {
         const vidInput = $("#gallery-video-url");
         const videoUrl = vidInput ? vidInput.value.trim() : '';
         if (!videoUrl) {
-          if (msgEl) {
-            msgEl.textContent = isAr ? 'برجاء كتابة رابط الفيديو من فيسبوك، تيك توك، يوتيوب، أو أي منصة.' : 'Please enter video URL.';
-            msgEl.style.color = 'var(--red)';
-          }
+          failGallerySubmit(isAr ? 'برجاء كتابة رابط الفيديو من فيسبوك، تيك توك، يوتيوب، أو أي منصة.' : 'Please enter video URL.');
           return;
         }
 
@@ -3810,18 +3994,32 @@ async function syncSuggestionsWithCloud(forceFresh) {
   } catch (err) {}
 }
 
+function isGalleryEditorBusy() {
+  if (typeof editingGalleryItemId !== "undefined" && editingGalleryItemId) return true;
+  const form = $("#admin-add-gallery-form");
+  if (!form) return false;
+  const btn = $("#gallery-submit-btn");
+  if (btn && btn.disabled) return true;
+  const titleVal = (($("#gallery-media-title") || {}).value || "").trim();
+  const urlVal = (($("#gallery-video-url") || {}).value || "").trim();
+  const imgFiles = ($("#gallery-file-input") || {}).files;
+  const vidFiles = ($("#gallery-video-file-input") || {}).files;
+  return Boolean(titleVal || urlVal || (imgFiles && imgFiles.length) || (vidFiles && vidFiles.length));
+}
+
 async function syncGalleryWithCloud(forceFresh) {
   try {
-    const res = await fetch('/api/gallery' + (forceFresh ? '?fresh=1&t=' + Date.now() : ''));
+    const res = await fetch('/api/gallery?fresh=1&t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return;
-    const data = await res.json();
+    const data = await safeJsonResponse(res);
     if (data.success && Array.isArray(data.items)) {
-      const local = getStore("cf_gallery", []);
+      const local = getGalleryItems();
       const changed = JSON.stringify(data.items) !== JSON.stringify(local);
       if (changed) {
-        setStore("cf_gallery", data.items);
-        const curPath = location.pathname;
+        saveGalleryItems(data.items);
+        const curPath = location.pathname.replace(/\/+$/, "") || "/";
         if (curPath === '/' || curPath === '/admin' || curPath === '/portal') {
+          if (curPath === '/admin' && isGalleryEditorBusy() && !forceFresh) return;
           render('keep');
         }
       }
@@ -3895,11 +4093,11 @@ async function syncStudentsOnly(forceRender) {
   try {
     const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
     const endpoint = isAdmin
-      ? ('/api/students' + (forceRender ? '?fresh=1&t=' + Date.now() : ''))
-      : ('/api/students?self=1' + (forceRender ? '&t=' + Date.now() : ''));
-    const res = await apiFetch(endpoint);
+      ? ('/api/students?fresh=1&t=' + Date.now())
+      : ('/api/students?self=1&t=' + Date.now());
+    const res = await apiFetch(endpoint, { cache: 'no-store' });
     if (!res.ok) return;
-    const data = await res.json();
+    const data = await safeJsonResponse(res);
     if (data.success && Array.isArray(data.students)) {
       if (data.selfOnly && data.students[0]) {
         const prev = getStore("cf_cur_user", null);
@@ -3907,21 +4105,36 @@ async function syncStudentsOnly(forceRender) {
         if (JSON.stringify(prev) !== JSON.stringify(freshSelf) || forceRender) {
           setStore("cf_cur_user", freshSelf);
           saveUsers([freshSelf]);
-          const curPath = location.pathname;
+          const curPath = location.pathname.replace(/\/+$/, "") || "/";
           if (curPath === '/portal') render('keep');
         }
         return;
       }
 
+      let selfChanged = false;
+      if (data.currentUser) {
+        const prevCur = getStore("cf_cur_user", null);
+        if (JSON.stringify(prevCur) !== JSON.stringify(data.currentUser) || localStorage.getItem("cf_role") !== data.currentUser.role) {
+          setStore("cf_cur_user", data.currentUser);
+          localStorage.setItem("cf_role", data.currentUser.role);
+          localStorage.setItem("cf_user_id", data.currentUser.id);
+          localStorage.setItem("cf_user_name", data.currentUser.name);
+          if (typeof statics === "function") statics();
+          selfChanged = true;
+        }
+      }
+
       const localUsers = getUsers();
       const updatedList = data.students;
-      const changed = JSON.stringify(updatedList.map(u => ({ id: u.id, nid: u.nid, role: u.role, score: u.score, notes: u.notes, evaluated: u.evaluated }))) !==
-                      JSON.stringify(localUsers.map(u => ({ id: u.id, nid: u.nid, role: u.role, score: u.score, notes: u.notes, evaluated: u.evaluated })));
+      const changed = JSON.stringify(updatedList.map(u => ({ id: u.id, nid: u.nid, role: u.role, score: u.score, notes: u.notes, evaluated: u.evaluated, photo: u.photo, phone: u.phone }))) !==
+                      JSON.stringify(localUsers.map(u => ({ id: u.id, nid: u.nid, role: u.role, score: u.score, notes: u.notes, evaluated: u.evaluated, photo: u.photo, phone: u.phone })));
 
-      if (changed || forceRender) {
+      if (changed || selfChanged || forceRender) {
         saveUsers(updatedList);
-        const curPath = location.pathname;
-        if (curPath === '/admin' || curPath === '/portal') {
+        const curPath = location.pathname.replace(/\/+$/, "") || "/";
+        if ((curPath === '/admin' || curPath === '/portal') && !isEditingProfile && !isGalleryEditorBusy()) {
+          render('keep');
+        } else if (selfChanged) {
           render('keep');
         }
       }
@@ -3932,7 +4145,7 @@ async function syncStudentsOnly(forceRender) {
 async function syncWithCloud(forceRender) {
   const token = getAuthToken();
   const role = localStorage.getItem("cf_role");
-  syncGalleryWithCloud(forceRender);
+  syncGalleryWithCloud(Boolean(forceRender));
 
   if (!token || !role) return;
 
@@ -4276,14 +4489,14 @@ render();
   const token = getAuthToken();
   const role = localStorage.getItem('cf_role');
   if (token && role) {
-    syncWithCloud();
+    syncWithCloud(true);
     if (role === 'STUDENT') {
       const userId = localStorage.getItem('cf_user_id');
       const user = getStore('cf_cur_user', null) || getUsers().find(u => u.id === userId);
       if (user) setTimeout(() => generateMemberQr(user), 150);
     }
   } else {
-    syncGalleryWithCloud();
+    syncGalleryWithCloud(true);
   }
 })();
 
@@ -4337,7 +4550,7 @@ function runSmartPolling() {
         const lastGalPoll = window._lastAdminGalPoll || 0;
         if (now - lastGalPoll >= 60000) {
           window._lastAdminGalPoll = now;
-          syncGalleryWithCloud();
+          syncGalleryWithCloud(false);
         }
       } else {
         const lastStdPoll = window._lastAdminStdPoll || 0;

@@ -36,58 +36,7 @@ function studentView(curUser) {
     </div>
 
     <!-- Edit Profile Inline Card (if toggled) -->
-    ${isEditingProfile ? `
-      <div class="admin-card" id="edit-profile-card" style="border:2px solid var(--g);background:var(--card);margin-bottom:24px">
-        <div class="admin-card-head">
-          <h3>${isAr ? 'تعديل بيانات الحساب الشخصي' : 'Edit Account Details'}</h3>
-          <button type="button" class="btn sm ghost" id="btn-close-edit-profile">${isAr ? 'إلغاء' : 'Cancel'}</button>
-        </div>
-        <form class="form" id="edit-profile-form">
-          <div class="form-row">
-            <label>${isAr ? 'رقم الهاتف / الواتساب' : 'Phone / WhatsApp'}
-              <input name="phone" type="tel" value="${curUser.phone || ''}" required>
-            </label>
-            <label>${isAr ? 'البريد الإلكتروني' : 'Email'}
-              <input name="email" type="email" value="${curUser.email || ''}">
-            </label>
-          </div>
-
-          <div class="form-row">
-            <label>${isAr ? 'كلمة المرور الجديدة (اتركها فارغة إذا لم ترغب بتغييرها)' : 'New Password (Optional)'}
-              <div class="pw-wrap">
-                <input name="newPw" type="password" minlength="6" placeholder="******">
-                <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-              </div>
-            </label>
-            <label>${isAr ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'}
-              <div class="pw-wrap">
-                <input name="newPwConfirm" type="password" minlength="6" placeholder="******">
-                <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
-              </div>
-            </label>
-          </div>
-
-          <div class="photo-uploader">
-            <div class="photo-preview" id="edit-photo-preview-box">
-              <img src="${editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="">
-            </div>
-            <div>
-              <label style="cursor:pointer;font-weight:700;color:var(--c1);display:block;margin-bottom:4px">
-                ${isAr ? 'تغيير الصورة الشخصية' : 'Change Profile Photo'}
-              </label>
-              <input type="file" id="edit-photo-file-input" accept="image/*" style="font-size:.85rem;border:none;padding:0;min-height:unset">
-            </div>
-          </div>
-
-          <div style="display:flex;gap:10px;margin-top:14px">
-            <button class="btn big" type="submit" style="flex:1">
-              ${isAr ? 'حفظ التعديلات في الحساب' : 'Save Profile Changes'}
-            </button>
-          </div>
-          <p class="msg" id="edit-prof-msg" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    ` : ''}
+    ${isEditingProfile ? renderEditProfileCard(curUser, isAr) : ''}
 
     <!-- 1. Attendance QR Code Section (ONLY APPEARS WHEN ADMIN STARTS SESSION!) -->
     ${activeQr.active ? `

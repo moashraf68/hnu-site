@@ -31,6 +31,48 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { success: true })
     }
 
+    // -------------------------------------------------------------
+    // 0b. ACTION: ME (Verify session and return fresh user object)
+    // -------------------------------------------------------------
+    if (action === 'me' && req.method === 'GET') {
+      const { verifyRequester } = require('./helpers')
+      const auth = await verifyRequester(req, sql)
+      if (!auth.authenticated || !auth.user) {
+        return sendJson(res, 401, { success: false, error: 'غير مصرح.' })
+      }
+      const superNid = getSuperAdminNid()
+      const meRes = await sql`
+        SELECT id, national_id, full_name, email, phone, college, academic_year, committee_id, role, status, profile_photo, created_at
+        FROM users
+        WHERE id = ${auth.user.id}
+        LIMIT 1
+      `
+      if (meRes.rows.length === 0) {
+        return sendJson(res, 401, { success: false, error: 'المستخدم غير موجود.' })
+      }
+      const r = meRes.rows[0]
+      const isSuperAdmin = (r.role === 'SUPER_ADMIN' || (Boolean(superNid) && normalizeArabicDigits(r.national_id) === superNid))
+      return sendJson(res, 200, {
+        success: true,
+        user: {
+          id: r.id,
+          nid: r.national_id,
+          name: r.full_name,
+          email: r.email,
+          phone: r.phone,
+          college: r.college,
+          year: r.academic_year,
+          com: r.committee_id,
+          role: isSuperAdmin ? 'SUPER_ADMIN' : (r.role === 'ADMIN' ? 'ADMIN' : 'STUDENT'),
+          isSuperAdmin,
+          status: r.status === 'ACTIVE' ? 'نشط' : 'غير نشط',
+          photo: r.profile_photo || '/assets/images/logo-nobg.png?v=3',
+          title: isSuperAdmin ? 'المشرف العام (Super Admin)' : (r.role === 'ADMIN' ? 'أدمن' : 'عضو بالأسرة'),
+          createdAt: r.created_at ? new Date(r.created_at).toISOString().slice(0, 10) : '2026-01-01'
+        }
+      })
+    }
+
     if (req.method !== 'POST') {
       return sendJson(res, 405, { success: false, error: 'طريقة الطلب غير مدعومة.' })
     }
@@ -98,7 +140,7 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 403, { success: false, error: 'الحساب غير نشط حالياً. يرجى مراجعة إدارة الأسرة.' })
       }
 
-      const isSuperAdmin = (row.role === 'SUPER_ADMIN' || (Boolean(superNid) && row.national_id === superNid))
+      const isSuperAdmin = (row.role === 'SUPER_ADMIN' || (Boolean(superNid) && normalizeArabicDigits(row.national_id) === superNid))
       if (isSuperAdmin && row.role !== 'SUPER_ADMIN') {
         sql`UPDATE users SET role = 'SUPER_ADMIN', updated_at = NOW() WHERE id = ${row.id}`.catch(() => {})
         row.role = 'SUPER_ADMIN'
@@ -136,7 +178,7 @@ module.exports = async function handler(req, res) {
         role: isSuperAdmin ? 'SUPER_ADMIN' : (row.role === 'ADMIN' ? 'ADMIN' : 'STUDENT'),
         isSuperAdmin,
         status: row.status === 'ACTIVE' ? 'نشط' : 'غير نشط',
-        photo: row.profile_photo || '/assets/images/logo-nobg.png',
+        photo: row.profile_photo || '/assets/images/logo-nobg.png?v=3',
         title: isSuperAdmin ? 'المشرف العام (Super Admin)' : (row.role === 'ADMIN' ? 'أدمن' : 'عضو بالأسرة'),
         score: evalScore,
         notes: evalNotes,
@@ -174,7 +216,7 @@ module.exports = async function handler(req, res) {
       const hash = await bcrypt.hash(String(pw), salt)
       const photoUrl = photo && (photo.startsWith('data:image/') || photo.startsWith('http') || photo.startsWith('/'))
         ? photo
-        : '/assets/images/logo-nobg.png'
+        : '/assets/images/logo-nobg.png?v=3'
 
       const insertResult = await sql`
         INSERT INTO users (

@@ -9,13 +9,9 @@ const {
   sendJson
 } = require('./helpers')
 
-// Short-lived in-memory cache for admin directory (never cached at CDN edge)
-let cachedStudentsData = null
-let lastStudentsFetchTime = 0
-const STUDENTS_CACHE_TTL = 20000 // 20 seconds
-
 function formatStudentRow(r, superNid) {
-  const isSuper = (r.role === 'SUPER_ADMIN' || (Boolean(superNid) && r.national_id === superNid))
+  const normNid = normalizeArabicDigits(r.national_id || '')
+  const isSuper = (r.role === 'SUPER_ADMIN' || (Boolean(superNid) && normNid === superNid))
   const hasEval = r.raw_score !== null && r.raw_score !== undefined
   return {
     id: r.id,
@@ -29,7 +25,7 @@ function formatStudentRow(r, superNid) {
     role: isSuper ? 'SUPER_ADMIN' : (r.role === 'ADMIN' ? 'ADMIN' : 'STUDENT'),
     isSuperAdmin: isSuper,
     status: r.status === 'ACTIVE' ? 'نشط' : 'غير نشط',
-    photo: r.profile_photo || '/assets/images/logo-nobg.png',
+    photo: r.profile_photo || '/assets/images/logo-nobg.png?v=3',
     title: isSuper ? 'المشرف العام (Super Admin)' : (r.role === 'ADMIN' ? 'أدمن' : 'عضو بالأسرة'),
     score: hasEval ? Number(r.raw_score) : null,
     notes: r.notes || '',
@@ -90,29 +86,33 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, { success: true, selfOnly: true, students: selfList })
       }
 
-      // Admin / Super Admin full directory
-      const now = Date.now()
-      const forceFresh = req.query.fresh === '1' || req.query.t
-      if (!forceFresh && cachedStudentsData && (now - lastStudentsFetchTime < STUDENTS_CACHE_TTL)) {
-        return sendJson(res, 200, cachedStudentsData)
-      }
+      // Admin / Super Admin full directory + caller's own fresh profile
+      const [result, selfRes] = await Promise.all([
+        sql`
+          SELECT u.id, u.national_id, u.full_name, u.email, u.phone, u.college, u.academic_year,
+                 u.committee_id, u.role, u.status, u.profile_photo, u.created_at,
+                 (SELECT score FROM evaluations WHERE student_id = u.id ORDER BY created_at DESC LIMIT 1) as raw_score,
+                 (SELECT notes FROM evaluations WHERE student_id = u.id ORDER BY created_at DESC LIMIT 1) as notes
+          FROM users u
+          WHERE COALESCE(u.role, 'STUDENT') <> 'SUPER_ADMIN'
+          ORDER BY u.created_at DESC
+        `,
+        sql`
+          SELECT u.id, u.national_id, u.full_name, u.email, u.phone, u.college, u.academic_year,
+                 u.committee_id, u.role, u.status, u.profile_photo, u.created_at,
+                 (SELECT score FROM evaluations WHERE student_id = u.id ORDER BY created_at DESC LIMIT 1) as raw_score,
+                 (SELECT notes FROM evaluations WHERE student_id = u.id ORDER BY created_at DESC LIMIT 1) as notes
+          FROM users u
+          WHERE u.id = ${auth.user.id}
+          LIMIT 1
+        `
+      ])
 
-      const result = await sql`
-        SELECT u.id, u.national_id, u.full_name, u.email, u.phone, u.college, u.academic_year,
-               u.committee_id, u.role, u.status, u.profile_photo, u.created_at,
-               (SELECT score FROM evaluations WHERE student_id = u.id ORDER BY created_at DESC LIMIT 1) as raw_score,
-               (SELECT notes FROM evaluations WHERE student_id = u.id ORDER BY created_at DESC LIMIT 1) as notes
-        FROM users u
-        WHERE u.role <> 'SUPER_ADMIN'
-        ORDER BY u.created_at DESC
-      `
-
-      const visibleRows = result.rows.filter(r => !superNid || r.national_id !== superNid)
+      const visibleRows = result.rows.filter(r => !superNid || normalizeArabicDigits(r.national_id) !== superNid)
       const students = visibleRows.map(r => formatStudentRow(r, superNid))
+      const currentUser = selfRes.rows[0] ? formatStudentRow(selfRes.rows[0], superNid) : null
 
-      cachedStudentsData = { success: true, students }
-      lastStudentsFetchTime = Date.now()
-      return sendJson(res, 200, cachedStudentsData)
+      return sendJson(res, 200, { success: true, students, currentUser })
     }
 
     // -------------------------------------------------------------
@@ -144,7 +144,7 @@ module.exports = async function handler(req, res) {
       const actualId = target.id
       const isSelf = (auth.user.id === actualId)
       const superNid = getSuperAdminNid()
-      const targetIsSuper = (target.role === 'SUPER_ADMIN' || (Boolean(superNid) && target.national_id === superNid))
+      const targetIsSuper = (target.role === 'SUPER_ADMIN' || (Boolean(superNid) && normalizeArabicDigits(target.national_id) === superNid))
 
       // Role changes: strictly SUPER_ADMIN and never on a SUPER_ADMIN account
       if (role !== undefined) {
@@ -177,17 +177,6 @@ module.exports = async function handler(req, res) {
         if (!isSelf && !auth.isSuperAdmin) {
           return sendJson(res, 403, { success: false, error: 'غير مصرح لك بتعديل بيانات مستخدم آخر.' })
         }
-      }
-
-      cachedStudentsData = null
-      lastStudentsFetchTime = 0
-
-      if (role !== undefined) {
-        await sql`
-          UPDATE users
-          SET role = ${role === 'ADMIN' ? 'ADMIN' : 'STUDENT'}, updated_at = NOW()
-          WHERE id = ${actualId}
-        `
       }
 
       if (photo !== undefined) {
@@ -255,8 +244,6 @@ module.exports = async function handler(req, res) {
         })
       }
 
-      cachedStudentsData = null
-      lastStudentsFetchTime = 0
       const body = req.body || {}
       const targetId = body.id || req.query.id
       if (!targetId) {
@@ -276,7 +263,7 @@ module.exports = async function handler(req, res) {
 
       const row = uCheck.rows[0]
       const superNid = getSuperAdminNid()
-      if (row.role === 'SUPER_ADMIN' || (Boolean(superNid) && row.national_id === superNid) || row.id === auth.user.id) {
+      if (row.role === 'SUPER_ADMIN' || (Boolean(superNid) && normalizeArabicDigits(row.national_id) === superNid) || row.id === auth.user.id) {
         return sendJson(res, 403, { success: false, error: 'لا يمكن حذف حساب المشرف العام.' })
       }
 

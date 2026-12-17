@@ -63,7 +63,9 @@ function go(url) {
   transition(() => render());
   const dest = u.pathname.replace(/\/+$/, "");
   if ((dest === "/portal" || dest === "/admin") && getAuthToken()) {
-    syncWithCloud();
+    syncWithCloud(true);
+  } else if (dest === "/") {
+    if (typeof syncGalleryWithCloud === "function") syncGalleryWithCloud(true);
   }
 }
 
@@ -76,7 +78,13 @@ document.addEventListener("click", e => {
     return;
   }
   const g = e.target.closest("[data-g]");
-  if (g) openLb(+g.dataset.g, g);
+  if (g) {
+    if (g.classList.contains("dash-gal-thumb")) {
+      openMemberPhoto(g.currentSrc || g.src, g.alt || "");
+    } else {
+      openLb(+g.dataset.g, g);
+    }
+  }
 });
 addEventListener("popstate", () => transition(() => render()));
 

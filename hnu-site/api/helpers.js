@@ -5,7 +5,7 @@
 const crypto = require('crypto')
 
 function getSuperAdminNid() {
-  return (process.env.SUPER_ADMIN_NID || '').trim()
+  return normalizeArabicDigits(process.env.SUPER_ADMIN_NID || '')
 }
 
 function setCommonHeaders(res, methods = 'GET,OPTIONS,POST,PATCH,DELETE', cacheControl = null) {
@@ -122,7 +122,8 @@ async function verifyRequester(req, sql) {
       if (u.status && u.status !== 'ACTIVE') {
         return { authenticated: false, isSuperAdmin: false, isAdmin: false, isStudent: false, user: null }
       }
-      const isSuper = (u.role === 'SUPER_ADMIN' || (superNid && u.national_id === superNid))
+      const normUserNid = normalizeArabicDigits(u.national_id || '')
+      const isSuper = (u.role === 'SUPER_ADMIN' || (Boolean(superNid) && normUserNid === superNid))
       const isAdmin = isSuper || u.role === 'ADMIN'
       const isStudent = !isAdmin
       return { authenticated: true, isSuperAdmin: isSuper, isAdmin, isStudent, user: u }

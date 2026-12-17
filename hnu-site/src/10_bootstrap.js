@@ -20,14 +20,14 @@ render();
   const token = getAuthToken();
   const role = localStorage.getItem('cf_role');
   if (token && role) {
-    syncWithCloud();
+    syncWithCloud(true);
     if (role === 'STUDENT') {
       const userId = localStorage.getItem('cf_user_id');
       const user = getStore('cf_cur_user', null) || getUsers().find(u => u.id === userId);
       if (user) setTimeout(() => generateMemberQr(user), 150);
     }
   } else {
-    syncGalleryWithCloud();
+    syncGalleryWithCloud(true);
   }
 })();
 
@@ -81,7 +81,7 @@ function runSmartPolling() {
         const lastGalPoll = window._lastAdminGalPoll || 0;
         if (now - lastGalPoll >= 60000) {
           window._lastAdminGalPoll = now;
-          syncGalleryWithCloud();
+          syncGalleryWithCloud(false);
         }
       } else {
         const lastStdPoll = window._lastAdminStdPoll || 0;

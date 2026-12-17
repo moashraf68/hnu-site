@@ -92,9 +92,14 @@ function adminView(curUser, rawUsers) {
         </div>
       </div>
       <div class="admin-bar-actions">
+        <button type="button" class="btn sm ghost" id="btn-toggle-edit-profile" style="height:38px;padding:0 16px;font-size:.85rem;font-weight:700">
+          ${isAr ? 'تعديل الحساب' : 'Edit Account'}
+        </button>
         <button type="button" class="btn sm" id="logout-btn" style="height:38px;padding:0 18px;font-size:.85rem;background:#C8102E;color:#fff;border-color:transparent;font-weight:700">${isAr ? 'تسجيل الخروج' : 'Logout'}</button>
       </div>
     </div>
+
+    ${isEditingProfile ? renderEditProfileCard(curUser, isAr) : ''}
 
     <div class="admin-subnav">
       <button type="button" class="asub-btn ${curAtab === 'overview' ? 'active' : ''}" data-atab="overview">${isAr ? 'الإحصائيات العامة' : 'General Stats'}</button>
@@ -866,19 +871,24 @@ function adminView(curUser, rawUsers) {
       </div>
     ` : ''}
 
-    ${curAtab === 'gallery' && isSuperAdmin ? `
+    ${curAtab === 'gallery' && isSuperAdmin ? (() => {
+      const galFlash = (typeof window !== "undefined" && window._cfGalleryFlash) ? window._cfGalleryFlash : "";
+      if (typeof window !== "undefined") window._cfGalleryFlash = "";
+      return `
       <div class="admin-card">
         <div class="admin-card-head" style="gap:12px;flex-wrap:wrap">
           <div>
             <h3>${isAr ? 'إدارة ميديا ومعرض الأسرة (خاص بالمشرف العام)' : 'Media & Gallery Management (Super Admin)'}</h3>
             <p style="color:var(--c2);font-size:.85rem;margin:2px 0 0">
-              ${isAr ? 'أضف صور وفيديوهات جديدة لتظهر في معرض الموقع وبوابة الأعضاء، أو احذف ما تريده من المعرض.' : 'Add new photos and videos to the live gallery or delete existing ones.'}
+              ${isAr ? 'أضف صور وفيديوهات جديدة لتظهر في معرض الموقع وبوابة الأعضاء فوراً، أو عدّل العناوين واحذف ما تريده.' : 'Add new photos/videos, edit captions, or remove items from the live cloud gallery.'}
             </p>
           </div>
-          <button type="button" class="btn sm ghost" id="btn-sync-gallery-now" style="font-size:.82rem;padding:6px 14px;border-color:var(--g);color:var(--g)">
+          <button type="button" class="btn sm ghost" id="btn-sync-gallery-now" style="font-size:.82rem;padding:6px 14px;border-color:var(--g);color:var(--c1)">
             ${isAr ? 'تحديث المعرض' : 'Refresh Gallery'}
           </button>
         </div>
+
+        ${galFlash ? `<div style="margin:12px 0 0;padding:10px 16px;border-radius:12px;background:var(--ok-bg);color:var(--ok-fg);border:1px solid var(--ok-bdr);font-weight:700;font-size:.88rem">${escAttr(galFlash)}</div>` : ''}
 
         <form id="admin-add-gallery-form" class="form" style="margin-top:20px;background:var(--bei);padding:18px;border-radius:14px;border:1px solid rgba(242,168,29,.2)">
           <h4 style="margin:0 0 12px;color:var(--c1)">${isAr ? 'إضافة وسائط جديدة للمعرض' : 'Add New Media to Gallery'}</h4>
@@ -920,7 +930,7 @@ function adminView(curUser, rawUsers) {
             <div id="video-file-subwrap">
               <label style="display:block;font-size:.85rem;font-weight:700;margin-bottom:6px">${isAr ? 'اختر ملف فيديو من جهازك (MP4 / WebM / إلخ)' : 'Choose Video File'}</label>
               <input type="file" id="gallery-video-file-input" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*" class="form-input" style="width:100%;padding:8px;border-radius:8px;border:1px dashed var(--g)">
-              <p style="font-size:.78rem;color:var(--c2);margin:4px 0 0">${isAr ? 'الحد الأقصى للرفع المباشر للكليبات هو 4.2 ميجابايت. للفيديوهات الأكبر حجماً، يُفضّل وضع رابط الفيديو وسيعمل فوراً بدون حد للحجم.' : 'Direct upload limit is 4.2MB. For larger videos, use the video link option.'}</p>
+              <p style="font-size:.78rem;color:var(--c2);margin:4px 0 0">${isAr ? 'الحد الأقصى للرفع المباشر للكليبات هو 3 ميجابايت بدون تخزين سحابي إضافي. للفيديوهات الأكبر حجماً، يُفضّل وضع رابط الفيديو وسيعمل فوراً بدون حد للحجم.' : 'Direct upload limit is 3MB. For larger videos, use the video link option.'}</p>
               <div id="gallery-video-preview-container" style="display:none;margin-top:10px;text-align:center">
                 <video id="gallery-video-preview-el" controls style="max-height:180px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.15);border:2px solid var(--g)"></video>
               </div>
@@ -948,33 +958,54 @@ function adminView(curUser, rawUsers) {
           </div>
         ` : `
           <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:16px">
-            ${galleryItems.map(item => `
+            ${galleryItems.map(item => {
+              const itemId = String(item.id || '');
+              const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId);
+              const safeUrl = escAttr(item.url || '');
+              const safeTitle = escAttr(item.title || '');
+              const safeItemAttr = !isUuid && !String(item.url || '').startsWith('data:') ? ` data-item-url="${safeUrl}"` : '';
+              return `
               <div style="background:var(--card);border:1px solid var(--bdr);border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.06);display:flex;flex-direction:column">
                 <div style="position:relative;aspect-ratio:16/10;background:#000;overflow:hidden">
                   ${item.type === 'VIDEO' ? `
                     ${renderVideoPlayer(item.url, item.title)}
                     <span style="position:absolute;top:8px;left:8px;background:rgba(200,16,46,.9);color:#fff;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700;z-index:2">${getVideoBadge(item.url)}</span>
                   ` : `
-                    <img src="${item.url}" alt="${item.title || 'Gallery Image'}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
+                    <img src="${safeUrl}" alt="${safeTitle || 'Gallery Image'}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                     <span style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${isAr ? 'صورة' : 'Photo'}</span>
                   `}
                 </div>
                 <div style="padding:12px;flex:1;display:flex;flex-direction:column;justify-content:space-between">
-                  <div>
-                    <h5 style="margin:0 0 6px;font-size:.9rem;line-height:1.4">${item.title || (isAr ? 'بدون عنوان' : 'Untitled')}</h5>
-                    <div style="font-size:.75rem;color:var(--c2)">${item.createdAt || ''}</div>
-                  </div>
-                  <div style="margin-top:12px;display:flex;justify-content:flex-end">
-                    <button type="button" class="btn sm ghost" data-delete-gallery-item="${item.id || item.url}" data-item-url="${item.url}" style="padding:4px 10px;font-size:.78rem;color:var(--red);border-color:var(--red)" title="${isAr ? 'حذف هذا العنصر من المعرض وقاعدة البيانات' : 'Delete item permanently'}">
-                      ${isAr ? 'حذف من المعرض' : 'Delete'}
-                    </button>
-                  </div>
+                  ${editingGalleryItemId === itemId && isUuid ? `
+                    <form id="edit-gallery-item-form" data-edit-id="${itemId}" style="display:flex;flex-direction:column;gap:8px">
+                      <input type="text" name="title" class="form-input" value="${safeTitle}" placeholder="${isAr ? 'عنوان أو وصف العنصر...' : 'Caption...'}" style="width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid var(--g);background:var(--surface);color:var(--tx);font-size:.86rem">
+                      <div style="display:flex;gap:6px;justify-content:flex-end">
+                        <button type="button" class="btn sm ghost" data-cancel-edit-gallery style="padding:4px 10px;font-size:.76rem">${isAr ? 'إلغاء' : 'Cancel'}</button>
+                        <button type="submit" class="btn sm" style="padding:4px 12px;font-size:.76rem">${isAr ? 'حفظ التعديل' : 'Save'}</button>
+                      </div>
+                    </form>
+                  ` : `
+                    <div>
+                      <h5 style="margin:0 0 6px;font-size:.9rem;line-height:1.4;color:var(--c1)">${safeTitle || (isAr ? 'بدون عنوان' : 'Untitled')}</h5>
+                      <div style="font-size:.75rem;color:var(--c2)">${escAttr(item.createdAt || '')}</div>
+                    </div>
+                    <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+                      ${isUuid ? `
+                        <button type="button" class="btn sm ghost" data-edit-gallery-item="${itemId}" style="padding:4px 10px;font-size:.78rem;border-color:var(--g)">
+                          ${isAr ? 'تعديل' : 'Edit'}
+                        </button>
+                      ` : ''}
+                      <button type="button" class="btn sm ghost" data-delete-gallery-item="${escAttr(itemId || item.url)}"${safeItemAttr} style="padding:4px 10px;font-size:.78rem;color:var(--low-fg);border-color:var(--low-fg)" title="${isAr ? 'حذف هذا العنصر من المعرض وقاعدة البيانات' : 'Delete item permanently'}">
+                        ${isAr ? 'حذف من المعرض' : 'Delete'}
+                      </button>
+                    </div>
+                  `}
                 </div>
               </div>
-            `).join('')}
+            `;}).join('')}
           </div>
         `}
       </div>
-    ` : ''}
+    `; })() : ''}
   </div>`;
 }

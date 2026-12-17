@@ -35,18 +35,19 @@ function homeView() {
 
 <section id="gallery" class="sec alt"><div class="wrap"><h2 class="rv">${S("n_gal")}</h2><p class="subh rv">${S("gal_sub")}</p>
   <div class="gal">${getGalleryItems().map((g, i) => {
+    const rawUrl = g.url || g;
+    const safeTitle = escAttr(g.title || '');
     if (g.type === "VIDEO") {
       return `<div class="gi rv" style="position:relative;background:#000;overflow:hidden">
-        ${renderVideoPlayer(g.url, g.title)}
-        <span style="position:absolute;top:10px;left:10px;background:rgba(200,16,46,.9);color:#fff;padding:2px 10px;border-radius:8px;font-size:.75rem;font-weight:700;pointer-events:none;z-index:2">${getVideoBadge(g.url)}</span>
-        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;padding:14px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right;z-index:2">${g.title}</span>` : ''}
+        ${renderVideoPlayer(rawUrl, g.title)}
+        <span style="position:absolute;top:10px;left:10px;background:rgba(200,16,46,.9);color:#fff;padding:2px 10px;border-radius:8px;font-size:.75rem;font-weight:700;pointer-events:none;z-index:2">${getVideoBadge(rawUrl)}</span>
+        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;padding:14px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right;z-index:2">${safeTitle}</span>` : ''}
       </div>`;
     } else {
-      const imgUrl = g.url || g;
-      const title = g.title || `${S("gimg")} ${i + 1}`;
+      const title = escAttr(g.title || `${S("gimg")} ${i + 1}`);
       return `<button type="button" class="gi rv" data-g="${i}" aria-label="${title}" style="position:relative;overflow:hidden">
-        <img src="${imgUrl}" alt="${title}" width="400" height="300" loading="lazy" data-fb="" data-fbc="fbimg">
-        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;padding:12px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right">${g.title}</span>` : ''}
+        <img src="${escAttr(rawUrl)}" alt="${title}" width="400" height="300" loading="lazy" data-fb="" data-fbc="fbimg">
+        ${g.title ? `<span style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;padding:12px 14px 6px;font-size:.82rem;font-weight:600;pointer-events:none;text-align:right">${safeTitle}</span>` : ''}
       </button>`;
     }
   }).join("")}</div>

@@ -12,20 +12,26 @@ const MAX_AVATAR_URI_LENGTH = 550000 // ~400 KB binary
  * If env vars are not set yet, returns { configured: false } cleanly.
  */
 module.exports = async function handler(req, res) {
-  setCommonHeaders(res, 'OPTIONS,POST', 'private, no-store')
+  setCommonHeaders(res, 'GET,OPTIONS,POST', 'private, no-store')
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end()
-  }
-  if (req.method !== 'POST') {
-    return sendJson(res, 405, { success: false, error: 'طريقة غير مدعومة.' })
   }
 
   const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim()
   const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim()
   const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim()
+  const isConfigured = Boolean(cloudName && apiKey && apiSecret)
 
-  if (!cloudName || !apiKey || !apiSecret) {
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300')
+    return sendJson(res, 200, { success: true, configured: isConfigured })
+  }
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { success: false, error: 'طريقة غير مدعومة.' })
+  }
+
+  if (!isConfigured) {
     return sendJson(res, 200, { success: false, configured: false })
   }
 

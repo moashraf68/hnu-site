@@ -172,22 +172,32 @@
     const galContainer = document.querySelector('.gal');
     if (!items.length || !galContainer) return;
 
+    const showItems = () => {
+      gsap.to(items, {
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        duration: 0.5,
+        ease: 'back.out(1.25)',
+        stagger: 0.06,
+        overwrite: 'auto'
+      });
+    };
+
+    const rect = galContainer.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.92) {
+      gsap.set(items, { opacity: 1, scale: 1, y: 0 });
+      return;
+    }
+
     gsap.set(items, { opacity: 0, scale: 0.9, y: 18 });
 
     ScrollTrigger.create({
       trigger: galContainer,
-      start: 'top 85%',
+      start: 'top 88%',
       once: true,
-      onEnter: () => {
-        gsap.to(items, {
-          opacity: 1,
-          scale: 1,
-          y: 0,
-          duration: 0.5,
-          ease: 'back.out(1.25)',
-          stagger: 0.06
-        });
-      }
+      onEnter: showItems,
+      onEnterBack: showItems
     });
   }
 

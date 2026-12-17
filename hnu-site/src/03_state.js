@@ -4,10 +4,38 @@
  */
 
 /* ---------- Central Family Portal & Admin ---------- */
-let curAuthMode = "login", curAtab = "overview", studentSearchQuery = "", evalSearchQuery = "", selectedEvalStudentId = "", openedEventArchiveId = "", regPhotoBase64 = "", isEditingProfile = false, editPhotoBase64 = "";
+let curAuthMode = "login", curAtab = "overview", studentSearchQuery = "", evalSearchQuery = "", selectedEvalStudentId = "", openedEventArchiveId = "", regPhotoBase64 = "", isEditingProfile = false, editPhotoBase64 = "", editingGalleryItemId = "";
 let memberSortBy = "score_desc", memberFilterCom = "all", memberFilterCollege = "all", memberFilterTier = "all", memberViewMode = "table", biFilterCom = "all", studentSearchTimer = null, evalSearchTimer = null;
-const getStore = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
-const setStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const _memStore = () => {
+  if (typeof window !== "undefined") {
+    window._cfMemStore = window._cfMemStore || {};
+    return window._cfMemStore;
+  }
+  return {};
+};
+const getStore = (k, def) => {
+  const mem = _memStore();
+  if (Object.prototype.hasOwnProperty.call(mem, k)) return mem[k];
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; }
+};
+const setStore = (k, v) => {
+  _memStore()[k] = v;
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    if (k === "cf_users_v4" && Array.isArray(v)) {
+      try {
+        const slim = v.map(u => {
+          const p = u && u.photo;
+          return p && String(p).startsWith("data:") ? { ...u, photo: "/assets/images/logo-nobg.png?v=3" } : u;
+        });
+        localStorage.setItem(k, JSON.stringify(slim));
+        return;
+      } catch {}
+    }
+    try { localStorage.removeItem(k); } catch {}
+  }
+};
 
 const INIT_EVENTS_ARCHIVE = [];
 const DEFAULT_USERS = [];
@@ -67,6 +95,7 @@ function getComName(code) {
 }
 
 function getCollegeName(c) {
+  if (c === "ADMIN") return lang === "en" ? "Executive Administration" : "الإدارة العليا";
   if (lang === "en") {
     const enColleges = {
       "هندسة": "Faculty of Engineering",
@@ -143,7 +172,11 @@ function portalView() {
   const users = getUsers();
   const curUser = users.find(u => u.id === userId) || getStore("cf_cur_user", null);
 
-  if (token && (role === "ADMIN" || role === "SUPER_ADMIN") && curUser) return adminView(curUser, users);
+  if (token && (role === "ADMIN" || role === "SUPER_ADMIN")) {
+    if (curUser) return adminView(curUser, users);
+    if (typeof syncStudentsOnly === "function") setTimeout(() => syncStudentsOnly(true), 0);
+    return `<section class="portal-sec"><div class="wrap"><div class="portal-card" style="max-width:480px;text-align:center"><div class="spinner" style="width:28px;height:28px;margin-bottom:12px"></div><p>${isAr ? 'جاري استعادة بيانات لوحة التحكم...' : 'Restoring dashboard session...'}</p></div></div></section>`;
+  }
   if (token && role === "STUDENT" && curUser) return studentView(curUser);
 
   const isReg = curAuthMode === "register";
@@ -283,6 +316,61 @@ function registerFormHtml() {
       <button type="button" class="btn ghost sm" id="btn-show-login-sub" style="margin-inline-start:8px;font-size:.85rem;padding:6px 14px">
         ${isAr ? 'تسجيل الدخول' : 'Sign In'}
       </button>
+    </div>
+  `;
+}
+
+function renderEditProfileCard(curUser, isAr) {
+  return `
+    <div class="admin-card" id="edit-profile-card" style="border:2px solid var(--g);background:var(--card);margin-bottom:24px">
+      <div class="admin-card-head">
+        <h3>${isAr ? 'تعديل بيانات الحساب الشخصي' : 'Edit Account Details'}</h3>
+        <button type="button" class="btn sm ghost" id="btn-close-edit-profile">${isAr ? 'إلغاء' : 'Cancel'}</button>
+      </div>
+      <form class="form" id="edit-profile-form">
+        <div class="form-row">
+          <label>${isAr ? 'رقم الهاتف / الواتساب' : 'Phone / WhatsApp'}
+            <input name="phone" type="tel" value="${escAttr(curUser.phone || '')}" required>
+          </label>
+          <label>${isAr ? 'البريد الإلكتروني' : 'Email'}
+            <input name="email" type="email" value="${escAttr(curUser.email || '')}">
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>${isAr ? 'كلمة المرور الجديدة (اتركها فارغة إذا لم ترغب بتغييرها)' : 'New Password (Optional)'}
+            <div class="pw-wrap">
+              <input name="newPw" type="password" minlength="6" placeholder="******">
+              <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+          </label>
+          <label>${isAr ? 'تأكيد كلمة المرور الجديدة' : 'Confirm New Password'}
+            <div class="pw-wrap">
+              <input name="newPwConfirm" type="password" minlength="6" placeholder="******">
+              <button type="button" class="pw-toggle-btn" tabindex="-1" aria-label="Toggle password visibility"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </div>
+          </label>
+        </div>
+
+        <div class="photo-uploader">
+          <div class="photo-preview" id="edit-photo-preview-box">
+            <img src="${escAttr(editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=3')}" style="width:100%;height:100%;object-fit:cover" alt="">
+          </div>
+          <div>
+            <label style="cursor:pointer;font-weight:700;color:var(--c1);display:block;margin-bottom:4px">
+              ${isAr ? 'تغيير الصورة الشخصية' : 'Change Profile Photo'}
+            </label>
+            <input type="file" id="edit-photo-file-input" accept="image/*" style="font-size:.85rem;border:none;padding:0;min-height:unset">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <button class="btn big" type="submit" style="flex:1">
+            ${isAr ? 'حفظ التعديلات في الحساب' : 'Save Profile Changes'}
+          </button>
+        </div>
+        <p class="msg" id="edit-prof-msg" role="status" aria-live="polite"></p>
+      </form>
     </div>
   `;
 }

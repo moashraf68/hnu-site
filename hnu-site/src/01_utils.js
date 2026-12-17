@@ -41,7 +41,30 @@ function clearAuthSession() {
     ["cf_token", "cf_role", "cf_user_id", "cf_user_name", "cf_cur_user", "cf_users_v4", "cf_attendance", "cf_events_archive", "cf_active_qr", "cf_sugs"].forEach(k => localStorage.removeItem(k));
     sessionStorage.removeItem("cf_token");
   } catch {}
+  if (typeof window !== "undefined") window._cfMemStore = {};
   if (typeof isEditingProfile !== "undefined") isEditingProfile = false;
+  if (typeof editingGalleryItemId !== "undefined") editingGalleryItemId = "";
+}
+
+async function safeJsonResponse(res) {
+  const txt = await res.text();
+  if (!txt) return {};
+  try { return JSON.parse(txt); } catch { return { rawError: txt.slice(0, 180) }; }
+}
+
+async function isCloudUploadConfigured() {
+  if (typeof window !== "undefined" && typeof window._cfUploadConfigured === "boolean") {
+    return window._cfUploadConfigured;
+  }
+  try {
+    const res = await fetch("/api/upload", { method: "GET", cache: "no-store" });
+    const data = await safeJsonResponse(res);
+    const configured = Boolean(res.ok && data.configured);
+    if (typeof window !== "undefined") window._cfUploadConfigured = configured;
+    return configured;
+  } catch {
+    return false;
+  }
 }
 
 async function apiFetch(url, options = {}) {
@@ -64,12 +87,14 @@ async function apiFetch(url, options = {}) {
 
 async function uploadMediaIfConfigured(dataUri, folder = "hnu-avatars", resourceType = "image") {
   try {
+    const hasCdn = await isCloudUploadConfigured();
+    if (!hasCdn) return dataUri;
     const res = await apiFetch("/api/upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataUri, folder, resourceType })
     });
-    const data = await res.json();
+    const data = await safeJsonResponse(res);
     if (res.ok && data.success && data.url) return data.url;
   } catch {}
   return dataUri;
@@ -111,61 +136,76 @@ function getVideoBadge(url) {
   return 'فيديو';
 }
 
+function escAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function renderVideoPlayer(url, title = "", extraStyle = "") {
   if (!url) return '';
   url = url.trim();
+  const safeTitle = escAttr(title || 'فيديو الأسرة');
+  const safeUrl = escAttr(url);
 
   // 1. Direct video (file upload / base64 / mp4 / webm / mov / ogg)
   if (url.startsWith('data:video') || /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url)) {
-    return `<video src="${url}" controls playsinline preload="metadata" title="${title || 'فيديو الأسرة'}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;background:#000;${extraStyle}"></video>`;
+    return `<video src="${safeUrl}" controls playsinline preload="metadata" title="${safeTitle}" style="width:100%;height:100%;object-fit:cover;border-radius:14px;background:#000;${extraStyle}"></video>`;
   }
 
-  // 2. YouTube
-  const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/i);
+  // 2. YouTube (watch, shorts, live, embed, youtu.be)
+  const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([\w-]{11})/i);
   if (ytMatch && ytMatch[1]) {
-    return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0" title="${title || 'فيديو يوتيوب'}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}?rel=0" title="${safeTitle}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 3. Facebook Video / Reel
   if (/facebook\.com|fb\.watch/i.test(url)) {
     const fbEmbed = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=false`;
-    return `<iframe src="${fbEmbed}" title="${title || 'فيديو فيسبوك'}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="${fbEmbed}" title="${safeTitle}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 4. Instagram Reel / Post
   const igMatch = url.match(/instagram\.com\/(?:p|reel|tv)\/([^/?#&]+)/i);
   if (igMatch && igMatch[1]) {
-    return `<iframe src="https://www.instagram.com/reel/${igMatch[1]}/embed" title="${title || 'فيديو إنستغرام'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://www.instagram.com/reel/${encodeURIComponent(igMatch[1])}/embed" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 5. TikTok
   const ttMatch = url.match(/tiktok\.com\/(?:@[\w.-]+\/video\/|v\/)(\d+)/i);
   if (ttMatch && ttMatch[1]) {
-    return `<iframe src="https://www.tiktok.com/embed/v2/${ttMatch[1]}" title="${title || 'فيديو تيك توك'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://www.tiktok.com/embed/v2/${ttMatch[1]}" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 6. Vimeo
   const vimMatch = url.match(/vimeo\.com\/(\d+)/i);
   if (vimMatch && vimMatch[1]) {
-    return `<iframe src="https://player.vimeo.com/video/${vimMatch[1]}" title="${title || 'فيديو فيميو'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://player.vimeo.com/video/${vimMatch[1]}" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
   // 7. Google Drive
   const gdriveMatch = url.match(/drive\.google\.com\/file\/d\/([^/?#&]+)/i);
   if (gdriveMatch && gdriveMatch[1]) {
-    return `<iframe src="https://drive.google.com/file/d/${gdriveMatch[1]}/preview" title="${title || 'فيديو درايف'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+    return `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(gdriveMatch[1])}/preview" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
   }
 
-  // 8. Generic iframe
-  return `<iframe src="${url}" title="${title || 'فيديو'}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
+  // 8. Generic safe URL iframe
+  if (!/^https?:\/\//i.test(url)) return '';
+  return `<iframe src="${safeUrl}" title="${safeTitle}" allowfullscreen style="width:100%;height:100%;border:none;border-radius:14px;${extraStyle}"></iframe>`;
 }
 
 function getGalleryItems() {
+  if (typeof window !== "undefined" && Array.isArray(window._cfGalleryCache)) {
+    return window._cfGalleryCache;
+  }
   try {
     const v = localStorage.getItem("cf_gallery");
     if (v) {
       const parsed = JSON.parse(v);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {}
   return C.gallery.map((url, i) => ({
@@ -177,5 +217,17 @@ function getGalleryItems() {
 }
 
 function saveGalleryItems(items) {
-  try { localStorage.setItem("cf_gallery", JSON.stringify(items)); } catch {}
+  const list = Array.isArray(items) ? items : [];
+  if (typeof window !== "undefined") window._cfGalleryCache = list;
+  try {
+    localStorage.setItem("cf_gallery", JSON.stringify(list));
+  } catch {
+    try {
+      // Quota fallback: persist lightweight metadata + external URLs while full data stays in _cfGalleryCache
+      const compact = list.filter(x => !x.url || !String(x.url).startsWith("data:") || String(x.url).length < 120000);
+      localStorage.setItem("cf_gallery", JSON.stringify(compact));
+    } catch {
+      try { localStorage.removeItem("cf_gallery"); } catch {}
+    }
+  }
 }
