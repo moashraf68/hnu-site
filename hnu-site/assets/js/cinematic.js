@@ -216,16 +216,15 @@
     const nav = document.querySelector('.nav');
     if (!nav) return;
 
+    const syncScrolled = () => {
+      nav.classList.toggle('scrolled', window.scrollY > 40);
+    };
+    syncScrolled();
+
     ScrollTrigger.create({
-      start: 60,
-      onEnter: () => {
-        nav.style.boxShadow = '0 4px 24px rgba(59,38,22,.12)';
-        nav.style.backdropFilter = 'blur(20px)';
-      },
-      onLeaveBack: () => {
-        nav.style.boxShadow = '0 2px 16px rgba(59,38,22,.07)';
-        nav.style.backdropFilter = 'blur(12px)';
-      }
+      start: 40,
+      onEnter: () => nav.classList.add('scrolled'),
+      onLeaveBack: () => nav.classList.remove('scrolled')
     });
   }
 

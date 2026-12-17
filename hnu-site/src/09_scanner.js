@@ -143,7 +143,7 @@ async function handleScannedMemberQr(data, statusEl, msgEl) {
         if (statusEl) statusEl.textContent = (lang === 'ar' ? 'مسجل مسبقاً: ' + displayName : 'Already Recorded: ' + displayName);
         if (msgEl) {
           msgEl.className = 'msg';
-          msgEl.style.color = '#b45309';
+          msgEl.style.color = 'var(--warn-fg)';
           msgEl.textContent = lang === 'ar'
             ? `تنبيه: الطالب (${displayName}) مسجل حضوره بالفعل مسبقاً في هذه الفعالية!`
             : `Notice: (${displayName}) was already recorded in this event!`;

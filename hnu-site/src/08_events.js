@@ -964,7 +964,7 @@ app.addEventListener("submit", async e => {
       const data = await res.json();
       if (res.ok && data.success) {
         if (data.alreadyRecorded) {
-          if (msgEl) { msgEl.className = "msg"; msgEl.style.color = "#b45309"; msgEl.textContent = data.message; }
+          if (msgEl) { msgEl.className = "msg"; msgEl.style.color = "var(--warn-fg)"; msgEl.textContent = data.message; }
         } else {
           if (data.attendee) {
             const localAtts = getStore("cf_attendance", []);

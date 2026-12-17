@@ -122,7 +122,7 @@ function isMemberEvaluated(u) {
 function getScoreBadge(s, evaluated) {
   const isAr = lang === "ar";
   if (s === null || s === undefined || evaluated === false) {
-    return `<span class="ebadge" style="background:#F1F5F9;color:#64748B">${isAr ? 'لم يُقيَّم بعد' : 'Not Evaluated Yet'}</span>`;
+    return `<span class="ebadge muted">${isAr ? 'لم يُقيَّم بعد' : 'Not Evaluated Yet'}</span>`;
   }
   const num = Number(s) || 0;
   const displayScore = Number.isInteger(num) ? num : parseFloat(num.toFixed(2));

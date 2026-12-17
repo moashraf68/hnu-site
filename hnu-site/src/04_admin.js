@@ -21,11 +21,11 @@ function renderMobileAttendeeCards(attendees, isAr, users) {
       ${attendees.map((att, i) => {
         const photoUrl = resolveAttendeePhoto(att, users);
         return `
-        <div style="background:#fff;border:1.5px solid var(--bdr);border-radius:14px;padding:12px 14px;box-shadow:0 2px 10px rgba(59,38,22,.04);display:flex;flex-direction:column;gap:8px">
+        <div style="background:var(--card);border:1.5px solid var(--bdr);border-radius:14px;padding:12px 14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:8px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
             <div style="display:flex;align-items:center;gap:10px;min-width:0">
               <button type="button" class="av-zoom-btn" data-photo="${photoUrl}" data-name="${att.studentName || att.name}" title="${isAr ? 'اضغط لتكبير الصورة' : 'Click to zoom'}">
-                <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:#fff;flex-shrink:0">
+                <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:var(--card);flex-shrink:0">
                   <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${att.studentName || att.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                 </div>
               </button>
@@ -166,11 +166,11 @@ function adminView(curUser, rawUsers) {
 
       <div class="dash-stats">
         <div class="dstat"><div class="dstat-val">${totalMembers}</div><div class="dstat-lbl">${isAr ? 'إجمالي الأعضاء' : 'Total Members'}</div></div>
-        <div class="dstat"><div class="dstat-val" style="color:#137333">${highPerf}</div><div class="dstat-lbl">${isAr ? 'أعضاء ممتازون (8+/10)' : 'High Performers (8+/10)'}</div></div>
+        <div class="dstat"><div class="dstat-val" style="color:var(--ok-fg)">${highPerf}</div><div class="dstat-lbl">${isAr ? 'أعضاء ممتازون (8+/10)' : 'High Performers (8+/10)'}</div></div>
         <div class="dstat"><div class="dstat-val" style="color:var(--g2)">${avgScore}</div><div class="dstat-lbl">${isAr ? 'متوسط تقييم المتقيمين' : 'Evaluated Avg Score'}</div></div>
         <div class="dstat"><div class="dstat-val">${attendances.length}</div><div class="dstat-lbl">${isAr ? 'حضور الجلسة النشطة' : 'Live QR Check-ins'}</div></div>
         <div class="dstat"><div class="dstat-val">${totalEvents}</div><div class="dstat-lbl">${isAr ? 'إجمالي الفعاليات' : 'Total Events Recorded'}</div></div>
-        <div class="dstat"><div class="dstat-val" style="color:${activeQr.active ? '#137333' : 'var(--c2)'}">${activeQr.active ? (isAr ? 'نشطة' : 'Active') : (isAr ? 'متوقفة' : 'Inactive')}</div><div class="dstat-lbl">${isAr ? 'حالة جلسة الحضور' : 'QR Session Status'}</div></div>
+        <div class="dstat"><div class="dstat-val" style="color:${activeQr.active ? 'var(--ok-fg)' : 'var(--c2)'}">${activeQr.active ? (isAr ? 'نشطة' : 'Active') : (isAr ? 'متوقفة' : 'Inactive')}</div><div class="dstat-lbl">${isAr ? 'حالة جلسة الحضور' : 'QR Session Status'}</div></div>
       </div>
 
       <!-- BI Grid Row 1: Committee Distribution + Score Distribution -->
@@ -202,10 +202,10 @@ function adminView(curUser, rawUsers) {
           </div>
           <div class="bi-bars-list" style="margin-bottom:18px">
             ${[
-              { label: isAr ? 'ممتاز (8-10)' : 'Excellent (8-10)', count: highPerf, color: '#137333' },
-              { label: isAr ? 'جيد (5-7.9)' : 'Good (5-7.9)', count: medPerf, color: '#b45309' },
-              { label: isAr ? 'يحتاج دعم (0-4.9)' : 'Needs Support (0-4.9)', count: lowPerf, color: '#c5221f' },
-              { label: isAr ? 'لم يُقيَّم بعد' : 'Not Evaluated Yet', count: unevaluatedCount, color: '#64748B' }
+              { label: isAr ? 'ممتاز (8-10)' : 'Excellent (8-10)', count: highPerf, color: 'var(--ok-fg)', rawColor: '#137333' },
+              { label: isAr ? 'جيد (5-7.9)' : 'Good (5-7.9)', count: medPerf, color: 'var(--warn-fg)', rawColor: '#b45309' },
+              { label: isAr ? 'يحتاج دعم (0-4.9)' : 'Needs Support (0-4.9)', count: lowPerf, color: 'var(--low-fg)', rawColor: '#c5221f' },
+              { label: isAr ? 'لم يُقيَّم بعد' : 'Not Evaluated Yet', count: unevaluatedCount, color: 'var(--muted-fg)', rawColor: '#64748B' }
             ].map(tier => `
               <div class="bi-bar-item">
                 <div class="bi-bar-meta">
@@ -213,18 +213,18 @@ function adminView(curUser, rawUsers) {
                   <span>${tier.count} ${isAr ? 'عضو' : 'members'} (${memberOnly.length ? Math.round(tier.count / memberOnly.length * 100) : 0}%)</span>
                 </div>
                 <div class="bi-bar-track" style="height:12px">
-                  <div class="bi-bar-fill" style="width:${memberOnly.length ? Math.round(tier.count / memberOnly.length * 100) : 0}%;background:${tier.color}"></div>
+                  <div class="bi-bar-fill" style="width:${memberOnly.length ? Math.round(tier.count / memberOnly.length * 100) : 0}%;background:${tier.rawColor}"></div>
                 </div>
               </div>
             `).join('')}
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
             ${[
-              { label: isAr ? 'ممتاز' : 'Excellent', pct: evaluatedMembers.length ? Math.round(highPerf / evaluatedMembers.length * 100) : 0, color: '#137333' },
-              { label: isAr ? 'جيد' : 'Good', pct: evaluatedMembers.length ? Math.round(medPerf / evaluatedMembers.length * 100) : 0, color: '#F59E0B' },
-              { label: isAr ? 'يحتاج دعم' : 'Needs Support', pct: evaluatedMembers.length ? Math.round(lowPerf / evaluatedMembers.length * 100) : 0, color: '#c5221f' }
+              { label: isAr ? 'ممتاز' : 'Excellent', pct: evaluatedMembers.length ? Math.round(highPerf / evaluatedMembers.length * 100) : 0, color: 'var(--ok-fg)', bdr: '#137333' },
+              { label: isAr ? 'جيد' : 'Good', pct: evaluatedMembers.length ? Math.round(medPerf / evaluatedMembers.length * 100) : 0, color: '#F59E0B', bdr: '#F59E0B' },
+              { label: isAr ? 'يحتاج دعم' : 'Needs Support', pct: evaluatedMembers.length ? Math.round(lowPerf / evaluatedMembers.length * 100) : 0, color: 'var(--low-fg)', bdr: '#c5221f' }
             ].map(tier => `
-              <div style="flex:1;min-width:80px;background:#F8FAFC;border-radius:12px;padding:10px;text-align:center;border:1.5px solid ${tier.color}25">
+              <div style="flex:1;min-width:80px;background:var(--surface2);border-radius:12px;padding:10px;text-align:center;border:1.5px solid ${tier.bdr}40">
                 <div style="font-size:1.45rem;font-weight:900;color:${tier.color}">${tier.pct}%</div>
                 <div style="font-size:.72rem;color:var(--c2);font-weight:700;margin-top:2px">${tier.label}</div>
               </div>
@@ -260,7 +260,7 @@ function adminView(curUser, rawUsers) {
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px">
             ${yearBreakdown.map(y => `
-              <div style="background:#F8FAFC;border-radius:14px;padding:12px;text-align:center;border:1.5px solid var(--bdr)">
+              <div style="background:var(--surface2);border-radius:14px;padding:12px;text-align:center;border:1.5px solid var(--bdr)">
                 <div style="font-size:1.55rem;font-weight:900;color:var(--c1)">${y.count}</div>
                 <div style="font-size:.72rem;color:var(--c2);font-weight:700;margin-top:2px">${y.name}</div>
               </div>
@@ -279,7 +279,7 @@ function adminView(curUser, rawUsers) {
                 <div style="font-size:.73rem;color:var(--c2);font-weight:700">${isAr ? 'أعضاء مشاركين' : 'Active Attendees'}</div>
               </div>
               <div style="background:var(--bei);border-radius:12px;padding:12px;text-align:center">
-                <div style="font-size:1.45rem;font-weight:900;color:${activeQr.active ? '#137333' : 'var(--c2)'}">${activeQr.active ? '1' : '0'}</div>
+                <div style="font-size:1.45rem;font-weight:900;color:${activeQr.active ? 'var(--ok-fg)' : 'var(--c2)'}">${activeQr.active ? '1' : '0'}</div>
                 <div style="font-size:.73rem;color:var(--c2);font-weight:700">${isAr ? 'جلسة نشطة' : 'Live Session'}</div>
               </div>
             </div>
@@ -297,23 +297,23 @@ function adminView(curUser, rawUsers) {
         <div class="bi-podium">
           ${topMembers[1] ? `
           <div class="bi-podium-step second">
-            <div style="font-size:.75rem;color:#64748B;font-weight:700;margin-bottom:6px">2nd</div>
+            <div style="font-size:.75rem;color:var(--muted-fg);font-weight:700;margin-bottom:6px">2nd</div>
             <button type="button" class="av-zoom-btn" data-photo="${topMembers[1].photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${topMembers[1].name}">
-              <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:3px solid #94A3B8;background:#fff;margin-bottom:8px">
+              <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:3px solid #94A3B8;background:var(--card);margin-bottom:8px">
                 <img src="${topMembers[1].photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
             <div class="bi-medal">#2</div>
             <div style="font-weight:800;color:var(--c1);font-size:.88rem;text-align:center;max-width:120px;word-break:break-word">${topMembers[1].name}</div>
             <div style="font-size:.8rem;color:var(--c2)">${getComName(topMembers[1].com)}</div>
-            <div style="font-size:1.3rem;font-weight:900;color:#64748B;margin-top:6px">${topMembers[1].score ?? 0}/10</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--muted-fg);margin-top:6px">${topMembers[1].score ?? 0}/10</div>
           </div>` : '<div></div>'}
 
           ${topMembers[0] ? `
           <div class="bi-podium-step first">
             <div style="font-size:.75rem;color:#F59E0B;font-weight:800;margin-bottom:6px">1st</div>
             <button type="button" class="av-zoom-btn" data-photo="${topMembers[0].photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${topMembers[0].name}">
-              <div style="width:70px;height:70px;border-radius:50%;overflow:hidden;border:3.5px solid #F59E0B;background:#fff;margin-bottom:8px;box-shadow:0 0 0 4px rgba(245,158,11,.2)">
+              <div style="width:70px;height:70px;border-radius:50%;overflow:hidden;border:3.5px solid #F59E0B;background:var(--card);margin-bottom:8px;box-shadow:0 0 0 4px rgba(245,158,11,.2)">
                 <img src="${topMembers[0].photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
@@ -325,16 +325,16 @@ function adminView(curUser, rawUsers) {
 
           ${topMembers[2] ? `
           <div class="bi-podium-step third">
-            <div style="font-size:.75rem;color:#B45309;font-weight:700;margin-bottom:6px">3rd</div>
+            <div style="font-size:.75rem;color:var(--warn-fg);font-weight:700;margin-bottom:6px">3rd</div>
             <button type="button" class="av-zoom-btn" data-photo="${topMembers[2].photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${topMembers[2].name}">
-              <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid #B45309;background:#fff;margin-bottom:8px">
+              <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid #B45309;background:var(--card);margin-bottom:8px">
                 <img src="${topMembers[2].photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
             <div class="bi-medal">#3</div>
             <div style="font-weight:800;color:var(--c1);font-size:.88rem;text-align:center;max-width:120px;word-break:break-word">${topMembers[2].name}</div>
             <div style="font-size:.8rem;color:var(--c2)">${getComName(topMembers[2].com)}</div>
-            <div style="font-size:1.3rem;font-weight:900;color:#B45309;margin-top:6px">${topMembers[2].score ?? 0}/10</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--warn-fg);margin-top:6px">${topMembers[2].score ?? 0}/10</div>
           </div>` : '<div></div>'}
         </div>
       </div>
@@ -378,7 +378,7 @@ function adminView(curUser, rawUsers) {
           <td>${idx + 1}</td>
           <td>
             <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${s.name}" style="background:none;border:none;cursor:pointer;padding:0">
-              <div style="width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:#fff;transition:transform .15s" title="${isAr ? 'اضغط لعرض الصورة' : 'Click to view photo'}">
+              <div style="width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:var(--card);transition:transform .15s" title="${isAr ? 'اضغط لعرض الصورة' : 'Click to view photo'}">
                 <img src="${s.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
@@ -401,7 +401,7 @@ function adminView(curUser, rawUsers) {
         <div class="member-card">
           <div class="member-card-header">
             <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${s.name}">
-              <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:2.5px solid var(--g);background:#fff;flex-shrink:0">
+              <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:2.5px solid var(--g);background:var(--card);flex-shrink:0">
                 <img src="${s.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
@@ -516,7 +516,7 @@ function adminView(curUser, rawUsers) {
             <label style="display:block;font-size:.85rem;font-weight:700;color:var(--c1);margin-bottom:4px">
               ${isAr ? 'ابحث عن العضو بالاسم أو الرقم القومي (14 رقماً):' : 'Search Member by Name or National ID:'}
             </label>
-            <input type="search" class="search-inp" id="eval-search-inp" placeholder="${isAr ? 'اكتب اسم العضو أو الرقم القومي...' : 'Type member name or National ID...'}" value="${evalSearchQuery}" style="width:100%;background:#fff;border-color:var(--g)">
+            <input type="search" class="search-inp" id="eval-search-inp" placeholder="${isAr ? 'اكتب اسم العضو أو الرقم القومي...' : 'Type member name or National ID...'}" value="${evalSearchQuery}" style="width:100%;background:var(--surface);border-color:var(--g)">
           </div>
           ${evalSearchQuery ? `
             <button type="button" class="btn sm ghost" id="btn-clear-eval-search" style="margin-top:18px;font-size:.8rem;padding:6px 14px">
@@ -526,7 +526,7 @@ function adminView(curUser, rawUsers) {
         </div>
 
         ${selectedMember ? `
-          <div style="background:#fff;border:2px solid var(--g);border-radius:20px;padding:22px;box-shadow:var(--sh);margin-bottom:24px">
+          <div style="background:var(--card);border:2px solid var(--g);border-radius:20px;padding:22px;box-shadow:var(--sh);margin-bottom:24px">
             <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1.5px solid var(--bdr);padding-bottom:16px;margin-bottom:18px">
               <button type="button" class="av-zoom-btn" data-photo="${selectedMember.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${selectedMember.name}" title="${isAr ? 'اضغط لتكبير صورة العضو' : 'Click to view photo'}" style="flex-shrink:0">
                 <div class="admin-av" style="width:64px;height:64px">
@@ -580,9 +580,9 @@ function adminView(curUser, rawUsers) {
           </h4>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
             ${filteredEvalMembers.map(s => `
-              <div class="eval-member-card" data-select-eval-std="${s.id}" style="display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid ${s.id === (selectedMember && selectedMember.id) ? 'var(--g)' : 'var(--bdr)'};border-radius:14px;padding:12px;cursor:pointer;transition:.2s;box-shadow:${s.id === (selectedMember && selectedMember.id) ? '0 0 12px rgba(242,168,29,.35)' : 'none'}">
+              <div class="eval-member-card" data-select-eval-std="${s.id}" style="display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid ${s.id === (selectedMember && selectedMember.id) ? 'var(--g)' : 'var(--bdr)'};border-radius:14px;padding:12px;cursor:pointer;transition:.2s;box-shadow:${s.id === (selectedMember && selectedMember.id) ? '0 0 12px rgba(242,168,29,.35)' : 'none'}">
                 <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${s.name}" title="${isAr ? 'اضغط لتكبير صورة العضو' : 'Click to view photo'}" style="flex-shrink:0">
-                  <div style="width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:#fff">
+                  <div style="width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:var(--card)">
                     <img src="${s.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                   </div>
                 </button>
@@ -650,7 +650,7 @@ function adminView(curUser, rawUsers) {
                 <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--bdr)">
                   <h5 style="color:var(--c1);font-size:.9rem;margin-bottom:6px">${isAr ? 'تحضير يدوي بالرقم القومي (في حال تعذر الكاميرا):' : 'Manual Check-in by National ID:'}</h5>
                   <form id="manual-att-form" style="display:flex;gap:8px;flex-wrap:wrap">
-                    <input name="manualId" inputmode="numeric" maxlength="14" placeholder="${isAr ? 'الرقم القومي للطالب (14 رقماً)...' : 'Student 14-digit NID...'}" required style="flex:1;min-width:170px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--bdr);background:#fff;font:inherit;font-size:.88rem">
+                    <input name="manualId" inputmode="numeric" maxlength="14" placeholder="${isAr ? 'الرقم القومي للطالب (14 رقماً)...' : 'Student 14-digit NID...'}" required style="flex:1;min-width:170px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--bdr);background:var(--surface);color:var(--tx);font:inherit;font-size:.88rem">
                     <button type="submit" class="btn sm" style="min-height:38px;padding:0 16px">${isAr ? 'تسجيل يدوي' : 'Check-in'}</button>
                   </form>
                   <p class="msg" id="admin-manual-att-msg" role="status" aria-live="polite" style="margin-top:6px"></p>
@@ -669,7 +669,7 @@ function adminView(curUser, rawUsers) {
                 <button type="button" class="btn btn-danger sm" id="btn-stop-qr-2" style="margin-top:12px">${isAr ? 'إنهاء الجلسة وأرشفة الحضور' : 'End Session & Archive'}</button>
               </div>
             ` : `
-              <div style="padding:28px 20px;text-align:center;background:#fff;border:2px dashed var(--bdr);border-radius:18px;color:var(--c2)">
+              <div style="padding:28px 20px;text-align:center;background:var(--card);border:2px dashed var(--bdr);border-radius:18px;color:var(--c2)">
                 <h4>${isAr ? 'لا توجد جلسة حضور نشطة' : 'No Active Attendance Session'}</h4>
                 <p style="font-size:.88rem;margin-top:6px">${isAr ? 'اكتب اسم الاجتماع وابدأ الجلسة — كل عضو سيجد QR خاص به في بوابته تلقائياً.' : 'Type the meeting name and start the session — each member will find their own personal QR in their portal.'}</p>
               </div>
@@ -702,7 +702,7 @@ function adminView(curUser, rawUsers) {
                       <td>
                         <div style="display:flex;align-items:center;gap:8px">
                           <button type="button" class="av-zoom-btn" data-photo="${photoUrl}" data-name="${a.studentName || a.name || ''}" title="${isAr ? 'اضغط لتكبير الصورة' : 'Click to zoom'}">
-                            <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;border:1.5px solid var(--g);background:#fff">
+                            <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;border:1.5px solid var(--g);background:var(--card)">
                               <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${a.studentName || a.name || ''}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                             </div>
                           </button>
@@ -746,7 +746,7 @@ function adminView(curUser, rawUsers) {
                 ${isAr ? 'لا توجد فعاليات مؤرشفة حتى الآن.' : 'No archived events yet.'}
               </div>
             ` : eventsArchive.map(ev => `
-              <div class="archived-ev-card" style="background:#fff;border:1.5px solid var(--bdr);border-radius:16px;padding:16px 20px;box-shadow:var(--sh);transition:.2s">
+              <div class="archived-ev-card" style="background:var(--card);border:1.5px solid var(--bdr);border-radius:16px;padding:16px 20px;box-shadow:var(--sh);transition:.2s">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
                   <div>
                     <h4 style="color:var(--c1);font-size:1.08rem;margin:0 0 4px">${ev.title}</h4>
@@ -798,7 +798,7 @@ function adminView(curUser, rawUsers) {
                               <td>
                                 <div style="display:flex;align-items:center;gap:8px">
                                   <button type="button" class="av-zoom-btn" data-photo="${photoUrl}" data-name="${att.studentName}" title="${isAr ? 'اضغط لتكبير الصورة' : 'Click to zoom'}">
-                                    <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;border:1.5px solid var(--g);background:#fff">
+                                    <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;border:1.5px solid var(--g);background:var(--card)">
                                       <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${att.studentName}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                                     </div>
                                   </button>
@@ -907,11 +907,11 @@ function adminView(curUser, rawUsers) {
 
           <div id="gallery-video-wrap" style="display:none;margin-top:14px">
             <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.86rem;font-weight:700;background:#fff;padding:8px 14px;border-radius:8px;border:1.5px solid var(--bdr)">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.86rem;font-weight:700;background:var(--surface);color:var(--c1);padding:8px 14px;border-radius:8px;border:1.5px solid var(--bdr)">
                 <input type="radio" name="video_source_mode" value="file" checked id="vmode-file">
                 ${isAr ? 'رفع ملف فيديو من الجهاز' : 'Upload Video File'}
               </label>
-              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.86rem;font-weight:700;background:#fff;padding:8px 14px;border-radius:8px;border:1.5px solid var(--bdr)">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.86rem;font-weight:700;background:var(--surface);color:var(--c1);padding:8px 14px;border-radius:8px;border:1.5px solid var(--bdr)">
                 <input type="radio" name="video_source_mode" value="url" id="vmode-url">
                 ${isAr ? 'رابط من أي منصة (فيس، تيك توك، يوتيوب، إلخ)' : 'Video Link (FB, TikTok, YT, etc.)'}
               </label>

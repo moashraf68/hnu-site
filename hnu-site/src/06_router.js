@@ -80,18 +80,47 @@ document.addEventListener("click", e => {
 });
 addEventListener("popstate", () => transition(() => render()));
 
-/* ---------- Nav, language, static texts ---------- */
+/* ---------- Nav, language, theme, static texts ---------- */
 const burger = $("#burger"), menu = $("#menu");
 function closeMenu() { menu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }
 burger.onclick = () => burger.setAttribute("aria-expanded", menu.classList.toggle("open"));
 addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 function setActive(k) { $$("[data-nav]").forEach(a => a.dataset.nav === k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); }
 
+function isDarkTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark";
+}
+function syncThemeButton() {
+  const btn = $("#theme-toggle");
+  if (!btn) return;
+  const dark = isDarkTheme();
+  const label = dark
+    ? (lang === "ar" ? "التبديل للوضع الفاتح" : "Switch to Light Mode")
+    : (lang === "ar" ? "التبديل للوضع الداكن" : "Switch to Dark Mode");
+  btn.setAttribute("aria-pressed", dark ? "true" : "false");
+  btn.setAttribute("aria-label", label);
+  btn.setAttribute("title", label);
+}
+function applyTheme(nextDark) {
+  const d = document.documentElement;
+  if (nextDark) d.setAttribute("data-theme", "dark");
+  else d.removeAttribute("data-theme");
+  try { localStorage.setItem("cf_theme", nextDark ? "dark" : "light"); } catch {}
+  const metaTheme = $('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", nextDark ? "#0F0A07" : "#FFFFFF");
+  syncThemeButton();
+}
+const themeBtn = $("#theme-toggle");
+if (themeBtn) {
+  themeBtn.onclick = () => applyTheme(!isDarkTheme());
+}
+
 function statics() {
   const d = document.documentElement; d.lang = lang; d.dir = lang === "ar" ? "rtl" : "ltr";
   $$("[data-i]").forEach(e => e.textContent = S(e.dataset.i));
   $$("[data-join]").forEach(a => a.href = C.joinUrl);
   $("#lang").textContent = S("lang"); $("#lang").setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
+  syncThemeButton();
   burger.setAttribute("aria-label", S("menu")); $(".lb-x").setAttribute("aria-label", S("close")); $(".lb-n.prev").setAttribute("aria-label", S("prev")); $(".lb-n.next").setAttribute("aria-label", S("next"));
   $("#soc").innerHTML = Object.entries(C.social).map(([k, u]) => {
     const svg = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;

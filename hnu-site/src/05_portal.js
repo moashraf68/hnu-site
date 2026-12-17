@@ -37,7 +37,7 @@ function studentView(curUser) {
 
     <!-- Edit Profile Inline Card (if toggled) -->
     ${isEditingProfile ? `
-      <div class="admin-card" id="edit-profile-card" style="border:2px solid var(--g);background:#fff;margin-bottom:24px">
+      <div class="admin-card" id="edit-profile-card" style="border:2px solid var(--g);background:var(--card);margin-bottom:24px">
         <div class="admin-card-head">
           <h3>${isAr ? 'تعديل بيانات الحساب الشخصي' : 'Edit Account Details'}</h3>
           <button type="button" class="btn sm ghost" id="btn-close-edit-profile">${isAr ? 'إلغاء' : 'Cancel'}</button>
@@ -91,7 +91,7 @@ function studentView(curUser) {
 
     <!-- 1. Attendance QR Code Section (ONLY APPEARS WHEN ADMIN STARTS SESSION!) -->
     ${activeQr.active ? `
-      <div class="admin-card" style="margin-bottom:24px;border:2.5px solid var(--g2);background:#fff;box-shadow:0 12px 36px rgba(59,38,22,.08)">
+      <div class="admin-card" style="margin-bottom:24px;border:2.5px solid var(--g2);background:var(--card);box-shadow:var(--sh)">
         <div class="admin-card-head" style="align-items:center">
           <div>
             <h3>${isAr ? 'كود تسجيل الحضور الرسمي' : 'Official Attendance QR Code'}</h3>
@@ -106,12 +106,12 @@ function studentView(curUser) {
 
         <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 10px">
           ${alreadyAttended ? `
-            <div style="padding:24px 28px;background:#e6f4ea;color:#137333;font-weight:700;border-radius:18px;border:2px solid #a8dab5;margin:8px 0;max-width:440px;width:100%">
+            <div style="padding:24px 28px;background:var(--ok-bg);color:var(--ok-fg);font-weight:700;border-radius:18px;border:2px solid var(--ok-bdr);margin:8px 0;max-width:440px;width:100%">
               <div style="display:flex;justify-content:center;margin-bottom:8px">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#137333" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
               </div>
               <div style="font-size:1.15rem;margin-bottom:4px">${isAr ? `تم تسجيل حضورك في "${activeQr.title}" بنجاح!` : `Your attendance for "${activeQr.title}" has been recorded!`}</div>
-              <p style="font-size:.85rem;color:#1e4620;margin:0;font-weight:500">${isAr ? 'تم توثيق حضورك رسمياً في كشف الفعالية وقاعدة البيانات.' : 'Your attendance is officially recorded in family database.'}</p>
+              <p style="font-size:.85rem;color:var(--ok-sub);margin:0;font-weight:500">${isAr ? 'تم توثيق حضورك رسمياً في كشف الفعالية وقاعدة البيانات.' : 'Your attendance is officially recorded in family database.'}</p>
             </div>
           ` : `
             <!-- Personal QR Canvas (session-scoped during active session) -->
@@ -128,7 +128,7 @@ function studentView(curUser) {
             </div>
 
             <div style="margin-top:14px;width:100%;max-width:440px">
-              <div style="padding:12px 20px;background:#fff3cd;color:#856404;font-weight:700;border-radius:14px;border:1.5px solid #ffeeba;font-size:.9rem">
+              <div style="padding:12px 20px;background:var(--warn-bg);color:var(--warn-fg);font-weight:700;border-radius:14px;border:1.5px solid var(--warn-bdr);font-size:.9rem">
                 ${isAr ? 'في انتظار مسح الأدمن للـ QR الخاص بك...' : 'Waiting for admin to scan your QR...'}
               </div>
             </div>
@@ -178,7 +178,7 @@ function studentView(curUser) {
         ` : `
           <div style="display:flex;flex-direction:column;gap:8px">
             ${myAttendances.map(a => `
-              <div style="padding:10px 14px;background:#fff;border:1.5px solid var(--bdr);border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+              <div style="padding:10px 14px;background:var(--card);border:1.5px solid var(--bdr);border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
                 <div>
                   <b style="color:var(--c1)">${a.event || a.eventTitle}</b>
                   <div style="font-size:.8rem;color:var(--c2)">${a.date || ''} • ${a.time || ''}</div>
