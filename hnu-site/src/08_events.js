@@ -566,10 +566,10 @@ function compressAndResizeImage(file, maxDim, callback, quality = 0.80) {
       ctx.drawImage(img, 0, 0, w, h);
       callback(canvas.toDataURL("image/jpeg", quality));
     };
-    img.onerror = function() { callback("/assets/images/logo-nobg.png?v=2"); };
+    img.onerror = function() { callback("/assets/images/logo-nobg.png?v=3"); };
     img.src = e.target.result;
   };
-  reader.onerror = function() { callback("/assets/images/logo-nobg.png?v=2"); };
+  reader.onerror = function() { callback("/assets/images/logo-nobg.png?v=3"); };
   reader.readAsDataURL(file);
 }
 
@@ -817,7 +817,7 @@ app.addEventListener("submit", async e => {
     msg.className = "msg";
     msg.textContent = "";
 
-    let photoUrl = "/assets/images/logo-nobg.png?v=2";
+    let photoUrl = "/assets/images/logo-nobg.png?v=3";
     if (regPhotoBase64 && regPhotoBase64.startsWith("data:")) {
       photoUrl = await uploadMediaIfConfigured(regPhotoBase64, "hnu-avatars", "image");
     }
@@ -1566,7 +1566,7 @@ function openBioModal(bioKey) {
   if (bodyEl) bodyEl.style.direction = isAr ? 'rtl' : 'ltr';
 
   const photoEl = document.getElementById('bio-modal-photo');
-  if (photoEl) { photoEl.src = bio.photo || '/assets/images/logo-nobg.png?v=2'; photoEl.alt = bio.name?.[isAr ? 'ar' : 'en'] || ''; }
+  if (photoEl) { photoEl.src = bio.photo || '/assets/images/logo-nobg.png?v=3'; photoEl.alt = bio.name?.[isAr ? 'ar' : 'en'] || ''; }
 
   const nameEl = document.getElementById('bio-modal-name');
   if (nameEl) nameEl.textContent = bio.name?.[isAr ? 'ar' : 'en'] || '';

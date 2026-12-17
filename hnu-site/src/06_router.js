@@ -189,7 +189,7 @@ function openMemberPhoto(photo, name) {
   opener = document.activeElement;
   lbi.src = photo;
   lbi.alt = name || "";
-  lbi.onerror = () => { lbi.src = '/assets/images/logo-nobg.png?v=2'; };
+  lbi.onerror = () => { lbi.src = '/assets/images/logo-nobg.png?v=3'; };
   lbi.style.cssText = "max-width:min(94vw, 880px);max-height:84vh;width:auto;height:auto;border-radius:18px;object-fit:contain;border:3.5px solid var(--g);box-shadow:0 24px 80px rgba(0,0,0,.92);background:rgba(20,10,4,.96);image-rendering:-webkit-optimize-contrast";
   $$(".lb-n", lb).forEach(btn => btn.style.display = "none");
   const tEl = document.getElementById("lb-title");

@@ -15,9 +15,9 @@ function studentView(curUser) {
     <!-- Top Member Header -->
     <div class="admin-bar">
       <div class="admin-bar-user">
-        <button type="button" class="av-zoom-btn" data-photo="${curUser.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${curUser.name}" title="${isAr ? 'عرض صورتك الشخصية' : 'View profile photo'}">
+        <button type="button" class="av-zoom-btn" data-photo="${curUser.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${curUser.name}" title="${isAr ? 'عرض صورتك الشخصية' : 'View profile photo'}">
           <div class="admin-av">
-            <img src="${curUser.photo || '/assets/images/logo-nobg.png?v=2'}" alt="${curUser.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+            <img src="${curUser.photo || '/assets/images/logo-nobg.png?v=3'}" alt="${curUser.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
           </div>
         </button>
         <div>
@@ -69,7 +69,7 @@ function studentView(curUser) {
 
           <div class="photo-uploader">
             <div class="photo-preview" id="edit-photo-preview-box">
-              <img src="${editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" alt="">
+              <img src="${editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="">
             </div>
             <div>
               <label style="cursor:pointer;font-weight:700;color:var(--c1);display:block;margin-bottom:4px">
@@ -219,7 +219,7 @@ function studentView(curUser) {
       </div>
       <div class="dash-gal-grid">
         ${getGalleryItems().filter(x => x.type !== 'VIDEO').slice(0, 8).map((g, i) => `
-          <img src="${g.url || g}" alt="${g.title || 'Gallery ' + (i + 1)}" class="dash-gal-thumb" data-g="${i}" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+          <img src="${g.url || g}" alt="${g.title || 'Gallery ' + (i + 1)}" class="dash-gal-thumb" data-g="${i}" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
         `).join('')}
       </div>
     </div>

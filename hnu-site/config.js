@@ -175,7 +175,7 @@ const CONFIG = {
         { ar: "Portfolio حقيقي", en: "Real Portfolio" }, { ar: "صناعة المحتوى", en: "Content Creation" }, { ar: "المونتاج", en: "Video Editing" },
         { ar: "التصوير", en: "Photography" }, { ar: "التصميم", en: "Design" }, { ar: "خبرة في السوشيال ميديا", en: "Social Media Experience" }
       ],
-      head: { name: "Media Team", photo: "/assets/images/logo-nobg.png?v=2", title: { ar: "قيادة لجنة الميديا", en: "Media Head" } }, vices: [], links: { facebook: "" } },
+      head: { name: "Media Team", photo: "/assets/images/logo-nobg.png?v=3", title: { ar: "قيادة لجنة الميديا", en: "Media Head" } }, vices: [], links: { facebook: "" } },
     pr: { icon: "", code: "PR", ar: "العلاقات العامة", en: "Public Relations",
       intro: { ar: "الجسر بين الأسرة والشركاء.", en: "The bridge to our partners." },
       desc: { ar: "هي الجسر بين الأسرة والشركات والمؤسسات والشركاء.", en: "The bridge between the family and companies, institutions and partners." },

@@ -10,6 +10,13 @@ DST = BASE_DIR / 'assets' / 'images' / 'logo-nobg.png'
 img = Image.open(SRC).convert('RGBA')
 data = np.array(img)
 h, w, _ = data.shape
+
+# Clear the 6px scanner frame margin around the original scanned image (removes top horizontal dark bar artifact)
+data[:6, :, :] = 255
+data[-6:, :, :] = 255
+data[:, :6, :] = 255
+data[:, -6:, :] = 255
+
 rgb = data[:, :, :3].astype(np.float32)
 
 brightness = rgb.mean(axis=2)
@@ -102,6 +109,16 @@ if np.any(semi):
     unmixed = (orig - 255.0 * (1.0 - a_norm)) / a_norm
     data[:, :, :3][semi] = np.clip(unmixed, 0, 255).astype(np.uint8)
 
-result = Image.fromarray(data, 'RGBA')
+# Crop cleanly to artwork bounding box with symmetric transparent padding
+ys, xs = np.where(data[:, :, 3] > 0)
+pad = 12
+cy0, cy1 = max(0, ys.min()), ys.max() + 1
+cx0, cx1 = max(0, xs.min()), xs.max() + 1
+cropped = data[cy0:cy1, cx0:cx1]
+ch, cw, _ = cropped.shape
+out = np.zeros((ch + pad * 2, cw + pad * 2, 4), dtype=np.uint8)
+out[pad:pad + ch, pad:pad + cw] = cropped
+
+result = Image.fromarray(out, 'RGBA')
 result.save(DST, 'PNG', optimize=True)
-print('Saved clean transparent logo:', DST, 'size:', result.size)
+print('Saved clean centered transparent logo:', DST, 'size:', result.size)

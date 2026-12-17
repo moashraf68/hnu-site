@@ -2,7 +2,7 @@
  * أسرة طلاب من أجل مصر — جامعة حلوان الأهلية
  * Modular Bundle: Generated from src/
  * Total Modules: 10
- * Generated: 2026-12-01T20:30:37.923Z
+ * Generated: 2026-12-17T14:10:26.058Z
  * ========================================================================= */
 
 
@@ -203,7 +203,7 @@ function homeView() {
   <div class="hero-tx"><h1><span>${S("h1a")}</span> <em>${S("h1b")}</em></h1>
     <p class="sub">${S("sub")}</p><p class="slogan">${S("slogan")}</p>
     <div class="row"><a href="/register" data-link class="btn">${S("join")}</a><a href="/#about" data-link class="btn ghost">${S("know")}</a></div></div>
-  <picture class="hero-logo"><img src="/assets/images/logo-nobg.png?v=2" alt="الشعار الرسمي لأسرة طلاب من أجل مصر" width="420" height="415" fetchpriority="high"></picture>
+  <picture class="hero-logo"><img src="/assets/images/logo-nobg.png?v=3" alt="الشعار الرسمي لأسرة طلاب من أجل مصر" width="420" height="453" fetchpriority="high"></picture>
 </div></section>
 
 <section id="about" class="sec"><div class="wrap"><h2 class="rv">${S("n_about")}</h2>
@@ -591,7 +591,7 @@ function resolveAttendeePhoto(att, users) {
     const match = users.find(x => (att.studentId && x.id === att.studentId) || (att.nid && x.nid === att.nid));
     if (match && match.photo) return match.photo;
   }
-  return '/assets/images/logo-nobg.png?v=2';
+  return '/assets/images/logo-nobg.png?v=3';
 }
 
 function renderMobileAttendeeCards(attendees, isAr, users) {
@@ -608,7 +608,7 @@ function renderMobileAttendeeCards(attendees, isAr, users) {
             <div style="display:flex;align-items:center;gap:10px;min-width:0">
               <button type="button" class="av-zoom-btn" data-photo="${photoUrl}" data-name="${att.studentName || att.name}" title="${isAr ? 'اضغط لتكبير الصورة' : 'Click to zoom'}">
                 <div style="width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:#fff;flex-shrink:0">
-                  <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${att.studentName || att.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                  <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${att.studentName || att.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                 </div>
               </button>
               <div style="min-width:0">
@@ -663,9 +663,9 @@ function adminView(curUser, rawUsers) {
   return `<div class="admin-wrap">
     <div class="admin-bar">
       <div class="admin-bar-user">
-        <button type="button" class="av-zoom-btn" data-photo="${curUser.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${curUser.name}" title="${isAr ? 'عرض صورتك الشخصية' : 'View profile photo'}">
+        <button type="button" class="av-zoom-btn" data-photo="${curUser.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${curUser.name}" title="${isAr ? 'عرض صورتك الشخصية' : 'View profile photo'}">
           <div class="admin-av">
-            <img src="${curUser.photo || '/assets/images/logo-nobg.png?v=2'}" alt="${curUser.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+            <img src="${curUser.photo || '/assets/images/logo-nobg.png?v=3'}" alt="${curUser.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
           </div>
         </button>
         <div>
@@ -880,9 +880,9 @@ function adminView(curUser, rawUsers) {
           ${topMembers[1] ? `
           <div class="bi-podium-step second">
             <div style="font-size:.75rem;color:#64748B;font-weight:700;margin-bottom:6px">2nd</div>
-            <button type="button" class="av-zoom-btn" data-photo="${topMembers[1].photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${topMembers[1].name}">
+            <button type="button" class="av-zoom-btn" data-photo="${topMembers[1].photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${topMembers[1].name}">
               <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:3px solid #94A3B8;background:#fff;margin-bottom:8px">
-                <img src="${topMembers[1].photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                <img src="${topMembers[1].photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
             <div class="bi-medal">#2</div>
@@ -894,9 +894,9 @@ function adminView(curUser, rawUsers) {
           ${topMembers[0] ? `
           <div class="bi-podium-step first">
             <div style="font-size:.75rem;color:#F59E0B;font-weight:800;margin-bottom:6px">1st</div>
-            <button type="button" class="av-zoom-btn" data-photo="${topMembers[0].photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${topMembers[0].name}">
+            <button type="button" class="av-zoom-btn" data-photo="${topMembers[0].photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${topMembers[0].name}">
               <div style="width:70px;height:70px;border-radius:50%;overflow:hidden;border:3.5px solid #F59E0B;background:#fff;margin-bottom:8px;box-shadow:0 0 0 4px rgba(245,158,11,.2)">
-                <img src="${topMembers[0].photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                <img src="${topMembers[0].photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
             <div class="bi-medal">#1</div>
@@ -908,9 +908,9 @@ function adminView(curUser, rawUsers) {
           ${topMembers[2] ? `
           <div class="bi-podium-step third">
             <div style="font-size:.75rem;color:#B45309;font-weight:700;margin-bottom:6px">3rd</div>
-            <button type="button" class="av-zoom-btn" data-photo="${topMembers[2].photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${topMembers[2].name}">
+            <button type="button" class="av-zoom-btn" data-photo="${topMembers[2].photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${topMembers[2].name}">
               <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid #B45309;background:#fff;margin-bottom:8px">
-                <img src="${topMembers[2].photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                <img src="${topMembers[2].photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
             <div class="bi-medal">#3</div>
@@ -959,9 +959,9 @@ function adminView(curUser, rawUsers) {
         <tr>
           <td>${idx + 1}</td>
           <td>
-            <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${s.name}" style="background:none;border:none;cursor:pointer;padding:0">
+            <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${s.name}" style="background:none;border:none;cursor:pointer;padding:0">
               <div style="width:36px;height:36px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:#fff;transition:transform .15s" title="${isAr ? 'اضغط لعرض الصورة' : 'Click to view photo'}">
-                <img src="${s.photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                <img src="${s.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
           </td>
@@ -982,9 +982,9 @@ function adminView(curUser, rawUsers) {
       const renderMemberCard = (s) => `
         <div class="member-card">
           <div class="member-card-header">
-            <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${s.name}">
+            <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${s.name}">
               <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;border:2.5px solid var(--g);background:#fff;flex-shrink:0">
-                <img src="${s.photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                <img src="${s.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
               </div>
             </button>
             <div style="flex:1;min-width:0">
@@ -1110,9 +1110,9 @@ function adminView(curUser, rawUsers) {
         ${selectedMember ? `
           <div style="background:#fff;border:2px solid var(--g);border-radius:20px;padding:22px;box-shadow:var(--sh);margin-bottom:24px">
             <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1.5px solid var(--bdr);padding-bottom:16px;margin-bottom:18px">
-              <button type="button" class="av-zoom-btn" data-photo="${selectedMember.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${selectedMember.name}" title="${isAr ? 'اضغط لتكبير صورة العضو' : 'Click to view photo'}" style="flex-shrink:0">
+              <button type="button" class="av-zoom-btn" data-photo="${selectedMember.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${selectedMember.name}" title="${isAr ? 'اضغط لتكبير صورة العضو' : 'Click to view photo'}" style="flex-shrink:0">
                 <div class="admin-av" style="width:64px;height:64px">
-                  <img src="${selectedMember.photo || '/assets/images/logo-nobg.png?v=2'}" alt="${selectedMember.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                  <img src="${selectedMember.photo || '/assets/images/logo-nobg.png?v=3'}" alt="${selectedMember.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                 </div>
               </button>
               <div style="flex:1;min-width:200px">
@@ -1163,9 +1163,9 @@ function adminView(curUser, rawUsers) {
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
             ${filteredEvalMembers.map(s => `
               <div class="eval-member-card" data-select-eval-std="${s.id}" style="display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid ${s.id === (selectedMember && selectedMember.id) ? 'var(--g)' : 'var(--bdr)'};border-radius:14px;padding:12px;cursor:pointer;transition:.2s;box-shadow:${s.id === (selectedMember && selectedMember.id) ? '0 0 12px rgba(242,168,29,.35)' : 'none'}">
-                <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${s.name}" title="${isAr ? 'اضغط لتكبير صورة العضو' : 'Click to view photo'}" style="flex-shrink:0">
+                <button type="button" class="av-zoom-btn" data-photo="${s.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${s.name}" title="${isAr ? 'اضغط لتكبير صورة العضو' : 'Click to view photo'}" style="flex-shrink:0">
                   <div style="width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid var(--g);background:#fff">
-                    <img src="${s.photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                    <img src="${s.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="${s.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                   </div>
                 </button>
                 <div style="flex:1;min-width:0">
@@ -1285,7 +1285,7 @@ function adminView(curUser, rawUsers) {
                         <div style="display:flex;align-items:center;gap:8px">
                           <button type="button" class="av-zoom-btn" data-photo="${photoUrl}" data-name="${a.studentName || a.name || ''}" title="${isAr ? 'اضغط لتكبير الصورة' : 'Click to zoom'}">
                             <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;border:1.5px solid var(--g);background:#fff">
-                              <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${a.studentName || a.name || ''}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                              <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${a.studentName || a.name || ''}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                             </div>
                           </button>
                           <b>${a.studentName || a.name || "—"}</b>
@@ -1381,7 +1381,7 @@ function adminView(curUser, rawUsers) {
                                 <div style="display:flex;align-items:center;gap:8px">
                                   <button type="button" class="av-zoom-btn" data-photo="${photoUrl}" data-name="${att.studentName}" title="${isAr ? 'اضغط لتكبير الصورة' : 'Click to zoom'}">
                                     <div style="width:30px;height:30px;border-radius:50%;overflow:hidden;border:1.5px solid var(--g);background:#fff">
-                                      <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${att.studentName}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                                      <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover" alt="${att.studentName}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                                     </div>
                                   </button>
                                   <b>${att.studentName}</b>
@@ -1537,7 +1537,7 @@ function adminView(curUser, rawUsers) {
                     ${renderVideoPlayer(item.url, item.title)}
                     <span style="position:absolute;top:8px;left:8px;background:rgba(200,16,46,.9);color:#fff;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700;z-index:2">${getVideoBadge(item.url)}</span>
                   ` : `
-                    <img src="${item.url}" alt="${item.title || 'Gallery Image'}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+                    <img src="${item.url}" alt="${item.title || 'Gallery Image'}" style="width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
                     <span style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700">${isAr ? 'صورة' : 'Photo'}</span>
                   `}
                 </div>
@@ -1580,9 +1580,9 @@ function studentView(curUser) {
     <!-- Top Member Header -->
     <div class="admin-bar">
       <div class="admin-bar-user">
-        <button type="button" class="av-zoom-btn" data-photo="${curUser.photo || '/assets/images/logo-nobg.png?v=2'}" data-name="${curUser.name}" title="${isAr ? 'عرض صورتك الشخصية' : 'View profile photo'}">
+        <button type="button" class="av-zoom-btn" data-photo="${curUser.photo || '/assets/images/logo-nobg.png?v=3'}" data-name="${curUser.name}" title="${isAr ? 'عرض صورتك الشخصية' : 'View profile photo'}">
           <div class="admin-av">
-            <img src="${curUser.photo || '/assets/images/logo-nobg.png?v=2'}" alt="${curUser.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+            <img src="${curUser.photo || '/assets/images/logo-nobg.png?v=3'}" alt="${curUser.name}" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
           </div>
         </button>
         <div>
@@ -1634,7 +1634,7 @@ function studentView(curUser) {
 
           <div class="photo-uploader">
             <div class="photo-preview" id="edit-photo-preview-box">
-              <img src="${editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=2'}" style="width:100%;height:100%;object-fit:cover" alt="">
+              <img src="${editPhotoBase64 || curUser.photo || '/assets/images/logo-nobg.png?v=3'}" style="width:100%;height:100%;object-fit:cover" alt="">
             </div>
             <div>
               <label style="cursor:pointer;font-weight:700;color:var(--c1);display:block;margin-bottom:4px">
@@ -1784,7 +1784,7 @@ function studentView(curUser) {
       </div>
       <div class="dash-gal-grid">
         ${getGalleryItems().filter(x => x.type !== 'VIDEO').slice(0, 8).map((g, i) => `
-          <img src="${g.url || g}" alt="${g.title || 'Gallery ' + (i + 1)}" class="dash-gal-thumb" data-g="${i}" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=2'">
+          <img src="${g.url || g}" alt="${g.title || 'Gallery ' + (i + 1)}" class="dash-gal-thumb" data-g="${i}" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/logo-nobg.png?v=3'">
         `).join('')}
       </div>
     </div>
@@ -1984,7 +1984,7 @@ function openMemberPhoto(photo, name) {
   opener = document.activeElement;
   lbi.src = photo;
   lbi.alt = name || "";
-  lbi.onerror = () => { lbi.src = '/assets/images/logo-nobg.png?v=2'; };
+  lbi.onerror = () => { lbi.src = '/assets/images/logo-nobg.png?v=3'; };
   lbi.style.cssText = "max-width:min(94vw, 880px);max-height:84vh;width:auto;height:auto;border-radius:18px;object-fit:contain;border:3.5px solid var(--g);box-shadow:0 24px 80px rgba(0,0,0,.92);background:rgba(20,10,4,.96);image-rendering:-webkit-optimize-contrast";
   $$(".lb-n", lb).forEach(btn => btn.style.display = "none");
   const tEl = document.getElementById("lb-title");
@@ -2931,10 +2931,10 @@ function compressAndResizeImage(file, maxDim, callback, quality = 0.80) {
       ctx.drawImage(img, 0, 0, w, h);
       callback(canvas.toDataURL("image/jpeg", quality));
     };
-    img.onerror = function() { callback("/assets/images/logo-nobg.png?v=2"); };
+    img.onerror = function() { callback("/assets/images/logo-nobg.png?v=3"); };
     img.src = e.target.result;
   };
-  reader.onerror = function() { callback("/assets/images/logo-nobg.png?v=2"); };
+  reader.onerror = function() { callback("/assets/images/logo-nobg.png?v=3"); };
   reader.readAsDataURL(file);
 }
 
@@ -3182,7 +3182,7 @@ app.addEventListener("submit", async e => {
     msg.className = "msg";
     msg.textContent = "";
 
-    let photoUrl = "/assets/images/logo-nobg.png?v=2";
+    let photoUrl = "/assets/images/logo-nobg.png?v=3";
     if (regPhotoBase64 && regPhotoBase64.startsWith("data:")) {
       photoUrl = await uploadMediaIfConfigured(regPhotoBase64, "hnu-avatars", "image");
     }
@@ -3931,7 +3931,7 @@ function openBioModal(bioKey) {
   if (bodyEl) bodyEl.style.direction = isAr ? 'rtl' : 'ltr';
 
   const photoEl = document.getElementById('bio-modal-photo');
-  if (photoEl) { photoEl.src = bio.photo || '/assets/images/logo-nobg.png?v=2'; photoEl.alt = bio.name?.[isAr ? 'ar' : 'en'] || ''; }
+  if (photoEl) { photoEl.src = bio.photo || '/assets/images/logo-nobg.png?v=3'; photoEl.alt = bio.name?.[isAr ? 'ar' : 'en'] || ''; }
 
   const nameEl = document.getElementById('bio-modal-name');
   if (nameEl) nameEl.textContent = bio.name?.[isAr ? 'ar' : 'en'] || '';

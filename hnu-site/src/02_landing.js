@@ -10,7 +10,7 @@ function homeView() {
   <div class="hero-tx"><h1><span>${S("h1a")}</span> <em>${S("h1b")}</em></h1>
     <p class="sub">${S("sub")}</p><p class="slogan">${S("slogan")}</p>
     <div class="row"><a href="/register" data-link class="btn">${S("join")}</a><a href="/#about" data-link class="btn ghost">${S("know")}</a></div></div>
-  <picture class="hero-logo"><img src="/assets/images/logo-nobg.png?v=2" alt="الشعار الرسمي لأسرة طلاب من أجل مصر" width="420" height="415" fetchpriority="high"></picture>
+  <picture class="hero-logo"><img src="/assets/images/logo-nobg.png?v=3" alt="الشعار الرسمي لأسرة طلاب من أجل مصر" width="420" height="453" fetchpriority="high"></picture>
 </div></section>
 
 <section id="about" class="sec"><div class="wrap"><h2 class="rv">${S("n_about")}</h2>
